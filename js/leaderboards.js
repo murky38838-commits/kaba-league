@@ -72,7 +72,8 @@
       const chips = x.maps.map((mp) => {
         const who = !mp.winnerId ? "Draw" : mp.winnerId === x.team1.id ? x.team1.name : x.team2.name;
         return `<span class="chip"><b>${esc(mp.mode)}</b>${esc(who)}</span>`;
-      }).join("");
+      }).join("") || '<span class="chip">Final score only</span>';
+      const tb = x.tiebreak ? " · won on tiebreak" : "";
       return `<div class="match">
         <div class="match-head">
           <div class="match-teams">
@@ -80,7 +81,7 @@
             <span class="score">${x.score1}–${x.score2}</span>
             <span class="${!won1 ? "won" : ""}">${esc(x.team2.name)}${!won1 ? " 🏆" : ""}</span>
           </div>
-          <div class="match-meta">${esc(x.id)} · ${day(x.playedAt)}${x.note ? ` · ${esc(x.note)}` : ""}</div>
+          <div class="match-meta">${esc(x.id)} · ${day(x.playedAt)}${tb}${x.note ? ` · ${esc(x.note)}` : ""}</div>
         </div>
         <div class="chips">${chips}</div>
       </div>`;

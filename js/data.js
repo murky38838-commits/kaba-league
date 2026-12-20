@@ -152,16 +152,25 @@
       .filter((m) => m.match_id)
       .map((m) => {
         const own = maps.filter((x) => x.matchId === m.match_id).sort((a, b) => a.number - b.number);
+        const s1 = parseInt(m.team1_score, 10);
+        const s2 = parseInt(m.team2_score, 10);
+        const hasScore = !Number.isNaN(s1) && !Number.isNaN(s2);
+        const score1 = hasScore ? s1 : own.filter((x) => x.winnerId === m.team1_id).length;
+        const score2 = hasScore ? s2 : own.filter((x) => x.winnerId === m.team2_id).length;
+        // Same rule as the sheet's formula; the sheet's own answer wins if present.
+        const winnerId = m.winner_team_id
+          || (score1 > score2 ? m.team1_id : score2 > score1 ? m.team2_id : m.tiebreak_winner_id || "");
         return {
           id: m.match_id,
           playedAt: parseDate(m.played_at),
           team1: teamById.get(m.team1_id) || { id: m.team1_id, name: m.team1_id },
           team2: teamById.get(m.team2_id) || { id: m.team2_id, name: m.team2_id },
-          winnerId: m.winner_team_id,
+          winnerId,
+          tiebreak: !!m.tiebreak_winner_id && score1 === score2,
           note: m.note || "",
           maps: own,
-          score1: own.filter((x) => x.winnerId === m.team1_id).length,
-          score2: own.filter((x) => x.winnerId === m.team2_id).length,
+          score1,
+          score2,
         };
       })
       .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0));
@@ -176,6 +185,14 @@
         if (!r) return;
         r.played++;
         if (m.winnerId === side) r.wins++; else r.losses++;
+        if (!m.maps.length) {
+          // Score-only match: maps from the score, no modes or draws.
+          const mine = side === m.team1.id ? m.score1 : m.score2;
+          const theirs = side === m.team1.id ? m.score2 : m.score1;
+          r.mapWins += mine;
+          r.mapLosses += theirs;
+          return;
+        }
         m.maps.forEach((x) => {
           const slot = r.byMode[x.mode] || (r.byMode[x.mode] = [0, 0, 0]);
           if (!x.winnerId) { r.mapDraws++; slot[1]++; }
@@ -206,7 +223,7 @@
     const cfg = (window.KABA_CONFIG && window.KABA_CONFIG.csv) || {};
     const names = Object.keys(SAMPLE);
     // Sample data only when nothing is configured, so real and fake never mix.
-    const sample = names.every((n) => !cfg[n]);
+    const sample = names.every((n) => !cfg[n]) || new URLSearchParams(location.search).has("demo");
     const results = await Promise.all(names.map((n) => {
       const url = sample ? SAMPLE[n] : cfg[n];
       return url ? fetchCSV(n, url) : Promise.resolve([]);
