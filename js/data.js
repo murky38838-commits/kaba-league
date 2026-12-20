@@ -1,0 +1,219 @@
+// Loads the league's published CSVs and works out eligibility details.
+// No backend: everything happens in the browser.
+(function () {
+  "use strict";
+
+  const SAMPLE = {
+    players: "data/sample/players.csv",
+    teams: "data/sample/teams.csv",
+    prerequisites: "data/sample/prerequisites.csv",
+    confirmations: "data/sample/confirmations.csv",
+    matches: "data/sample/matches.csv",
+    maps: "data/sample/maps.csv",
+    mvp_votes: "data/sample/mvp_votes.csv",
+  };
+
+  // Overwatch game-mode types (keep in step with MAP_MODES in league/schema.py).
+  const MODES = ["Control", "Escort", "Hybrid", "Push", "Flashpoint", "Clash"];
+
+  // RFC 4180 CSV parser: handles quoted fields, commas, quotes and newlines.
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    text = text.replace(/^﻿/, "");
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else if (c === '"') inQuotes = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += c;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function toRecords(rows) {
+    if (!rows.length) return [];
+    const headers = rows[0].map((h) => h.trim());
+    return rows.slice(1)
+      .filter((r) => r.some((c) => c.trim() !== ""))
+      .map((r) => {
+        const rec = {};
+        headers.forEach((h, i) => { if (h) rec[h] = (r[i] || "").trim(); });
+        return rec;
+      });
+  }
+
+  async function fetchCSV(name, url) {
+    let res;
+    try {
+      res = await fetch(url, { cache: "no-store" });
+    } catch (e) {
+      throw new Error(`Couldn't download the ${name} data. Check your connection and try again.`);
+    }
+    if (!res.ok) throw new Error(`The ${name} data returned an error (${res.status}). Check its link in js/config.js.`);
+    const text = await res.text();
+    if (/^\s*<(!doctype|html)/i.test(text)) {
+      throw new Error(`The ${name} link returned a web page, not CSV. Make sure that tab is published to the web as CSV.`);
+    }
+    return toRecords(parseCSV(text));
+  }
+
+  function bool(v) {
+    return ["true", "yes", "y", "1", "x", "✓"].includes(String(v).trim().toLowerCase());
+  }
+
+  function parseDate(v) {
+    if (!v) return null;
+    const d = new Date(v);
+    return isNaN(d) ? null : d;
+  }
+
+  function escapeHTML(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function build(raw, sample) {
+    const prereqs = raw.prerequisites
+      .filter((p) => p.prereq_id)
+      .map((p) => ({
+        id: p.prereq_id,
+        name: p.name || p.prereq_id,
+        description: p.description || "",
+        how: p.how_to_complete || "",
+        required: p.required === undefined || p.required === "" ? true : bool(p.required),
+        active: p.active === undefined || p.active === "" ? true : bool(p.active),
+      }))
+      .filter((p) => p.active);
+
+    const done = new Map(); // player id -> Set of prereq ids
+    raw.confirmations.forEach((c) => {
+      if (!c.player_discord_id || !c.prereq_id) return;
+      if (!done.has(c.player_discord_id)) done.set(c.player_discord_id, new Set());
+      done.get(c.player_discord_id).add(c.prereq_id);
+    });
+
+    const teams = raw.teams
+      .filter((t) => t.team_id)
+      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, members: [] }));
+    const teamById = new Map(teams.map((t) => [t.id, t]));
+
+    const players = raw.players
+      .filter((p) => p.discord_id)
+      .map((p) => {
+        const mine = done.get(p.discord_id) || new Set();
+        const team = teamById.get(p.team_id) || null;
+        return {
+          id: p.discord_id,
+          name: p.discord_name || "(unknown)",
+          battletag: p.battletag || "",
+          role: p.role || "",
+          teamId: p.team_id || "",
+          team,
+          registeredAt: parseDate(p.registered_at),
+          eligible: bool(p.eligible), // written by the bot
+          completed: prereqs.filter((x) => mine.has(x.id)),
+          missingRequired: prereqs.filter((x) => x.required && !mine.has(x.id)),
+          missingOptional: prereqs.filter((x) => !x.required && !mine.has(x.id)),
+        };
+      });
+
+    players.forEach((p) => { if (p.team) p.team.members.push(p); });
+    teams.forEach((t) => {
+      t.members.sort((a, b) => (b.id === t.captainId) - (a.id === t.captainId) || a.name.localeCompare(b.name));
+      t.captain = t.members.find((m) => m.id === t.captainId) || null;
+      t.eligibleCount = t.members.filter((m) => m.eligible).length;
+      t.fullyEligible = t.members.length > 0 && t.eligibleCount === t.members.length;
+    });
+    teams.sort((a, b) => a.name.localeCompare(b.name));
+    players.sort((a, b) => a.name.localeCompare(b.name));
+
+    const league = buildLeague(raw, teams, teamById, players);
+    return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample }, league);
+  }
+
+  // Matches, per-map results and MVP votes -> standings (mirrors league/leaderboard.py).
+  function buildLeague(raw, teams, teamById, players) {
+    const maps = (raw.maps || [])
+      .filter((m) => m.match_id)
+      .map((m) => ({ matchId: m.match_id, number: parseInt(m.map_number, 10) || 0, mode: m.mode, winnerId: m.winner_team_id || "" }));
+    const matches = (raw.matches || [])
+      .filter((m) => m.match_id)
+      .map((m) => {
+        const own = maps.filter((x) => x.matchId === m.match_id).sort((a, b) => a.number - b.number);
+        return {
+          id: m.match_id,
+          playedAt: parseDate(m.played_at),
+          team1: teamById.get(m.team1_id) || { id: m.team1_id, name: m.team1_id },
+          team2: teamById.get(m.team2_id) || { id: m.team2_id, name: m.team2_id },
+          winnerId: m.winner_team_id,
+          note: m.note || "",
+          maps: own,
+          score1: own.filter((x) => x.winnerId === m.team1_id).length,
+          score2: own.filter((x) => x.winnerId === m.team2_id).length,
+        };
+      })
+      .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0));
+
+    const records = new Map(teams.map((t) => [t.id, {
+      team: t, played: 0, wins: 0, losses: 0, mapWins: 0, mapDraws: 0, mapLosses: 0,
+      byMode: Object.fromEntries(MODES.map((mode) => [mode, [0, 0, 0]])),
+    }]));
+    matches.forEach((m) => {
+      [m.team1.id, m.team2.id].forEach((side) => {
+        const r = records.get(side);
+        if (!r) return;
+        r.played++;
+        if (m.winnerId === side) r.wins++; else r.losses++;
+        m.maps.forEach((x) => {
+          const slot = r.byMode[x.mode] || (r.byMode[x.mode] = [0, 0, 0]);
+          if (!x.winnerId) { r.mapDraws++; slot[1]++; }
+          else if (x.winnerId === side) { r.mapWins++; slot[0]++; }
+          else { r.mapLosses++; slot[2]++; }
+        });
+      });
+    });
+    const standings = [...records.values()].map((r) => Object.assign(r, {
+      winPct: r.played ? r.wins / r.played : 0,
+      mapDiff: r.mapWins - r.mapLosses,
+    })).sort((a, b) => b.wins - a.wins || b.winPct - a.winPct || b.mapDiff - a.mapDiff || a.team.name.localeCompare(b.team.name));
+
+    const byPlayer = new Map(players.map((p) => [p.id, p]));
+    const votes = new Map();
+    (raw.mvp_votes || []).forEach((v) => {
+      if (!byPlayer.has(v.player_discord_id)) return;
+      votes.set(v.player_discord_id, (votes.get(v.player_discord_id) || 0) + 1);
+    });
+    const mvps = [...votes.entries()]
+      .map(([id, n]) => ({ player: byPlayer.get(id), votes: n }))
+      .sort((a, b) => b.votes - a.votes || a.player.name.localeCompare(b.player.name));
+
+    return { matches, standings, mvps, modes: MODES };
+  }
+
+  async function load() {
+    const cfg = (window.KABA_CONFIG && window.KABA_CONFIG.csv) || {};
+    const names = Object.keys(SAMPLE);
+    // Sample data only when nothing is configured, so real and fake never mix.
+    const sample = names.every((n) => !cfg[n]);
+    const results = await Promise.all(names.map((n) => {
+      const url = sample ? SAMPLE[n] : cfg[n];
+      return url ? fetchCSV(n, url) : Promise.resolve([]);
+    }));
+    const raw = Object.fromEntries(names.map((n, i) => [n, results[i]]));
+    return build(raw, sample);
+  }
+
+  window.Kaba = { load, parseCSV, toRecords, escapeHTML, build };
+})();

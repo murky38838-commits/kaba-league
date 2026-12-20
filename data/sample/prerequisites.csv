@@ -1,0 +1,4 @@
+prereq_id,name,description,how_to_complete,required,active
+discord,Joined the Discord,Member of the Kaba League Discord server.,Join via the invite link in #welcome.,TRUE,TRUE
+level25,Account level 25+,Overwatch account is level 25 or higher.,Send a screenshot of your profile to an admin.,TRUE,TRUE
+rules,Read the rules,Agreed to the league rules.,"React with ✅ in #rules, then tell an admin.",FALSE,TRUE
