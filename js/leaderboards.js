@@ -114,10 +114,127 @@
 
   let chosenTier = null;
 
+  // --- Top players: splash cards per role, with a pop-up full stats view ---------
+  const ROLES = [["Tank", "Tank"], ["DPS", "Damage"], ["Support", "Support"]];
+  const SHOW = 3; // cards per role
+  let cardCache = null;
+
+  function allCards(full) {
+    if (!cardCache || cardCache.model !== full) {
+      cardCache = { model: full, list: window.KabaHeroes.buildCards(full) };
+      cardCache.byId = new Map(cardCache.list.map((c) => [c.player.id, c]));
+    }
+    return cardCache;
+  }
+
+  function tierOfPlayer(full, p) {
+    if (p.tier) return p.tier;
+    const t = full.teams.find((x) => x.id === p.teamId);
+    return t ? t.tier || "" : "";
+  }
+
+  function splashCard(full, r, place) {
+    const K = window.KabaCard;
+    const c = r.card;
+    const p = c.player;
+    const team = full.teams.find((t) => t.id === p.teamId);
+    const hero = c.main ? c.main.hero : "";
+    const top = c.honours && c.honours[0];
+    return `
+      <button type="button" class="lb-card${c.fx ? ` fx-${c.fx}` : ""}${place === 1 ? " first" : ""}" data-player="${esc(p.id)}" data-role="${esc(p.role)}"
+        aria-haspopup="dialog" aria-label="#${place} ${esc(p.name)}, ${esc(hero)}, rating ${r.rating}. Open full stats">
+        ${K.fxLayer(c.fx)}
+        <span class="lb-card-in">
+          <span class="lb-art" style="--focus:${K.focusOf(hero)}">
+            ${K.fullArt(hero, "lb-art-full") || K.heroArt(hero, "lb-art-portrait")}
+          </span>
+          <span class="lb-place">#${place}</span>
+          ${team ? `<span class="lb-card-crest">${window.KabaCrest ? window.KabaCrest.svg(team, { cls: "lb-card-crest-svg", uid: "lc" }) : ""}</span>` : ""}
+          <span class="lb-card-text">
+            ${top ? `<span class="lb-card-badge">${K.FX[c.fx].icon} #${top.rank} ${esc(top.stat.label)}</span>` : ""}
+            <span class="lb-card-hero">${esc(hero)}</span>
+            <span class="lb-card-name">${esc(p.name)}</span>
+            <span class="lb-card-team">${team ? esc(team.name) : ""}</span>
+          </span>
+          <span class="lb-rating"><b>${r.rating}</b><small>Rating</small></span>
+        </span>
+      </button>`;
+  }
+
+  function topPlayers(full, tier) {
+    const { list } = allCards(full);
+    const pool = list.filter((c) => !tier || tierOfPlayer(full, c.player) === tier);
+    const rows = ROLES.map(([role, name]) => {
+      const ranked = window.KabaHeroes.roleLeaders(pool, role).slice(0, SHOW);
+      return `
+        <div class="lb-role" data-role="${role}">
+          <h3 class="lb-role-h"><span class="lb-role-icon">${window.KabaCard.roleIcon(role)}</span>${name}</h3>
+          <div class="lb-cards">${ranked.length ? ranked.map((r, i) => splashCard(full, r, i + 1)).join("")
+            : '<p class="empty">No ranked players yet.</p>'}</div>
+        </div>`;
+    }).join("");
+    const any = pool.some((c) => c.overall);
+    if (!any) return '<p class="empty">No player stats yet. Top players appear once match logs are added to the PlayerStats tab.</p>';
+    return `<div class="lb-tops">${rows}</div>
+      <p class="sub" style="margin:10px 0 0">Rating is the average ranking${tier ? ` within ${esc(tier)}` : " across the league"} on each role's key stats, per 10 minutes over all heroes, after ${window.KabaHeroes.MIN_TOTAL / 60} minutes played. Tap a card for full stats.</p>`;
+  }
+
+  // The pop-up with a player's full stats.
+  function openPlayer(full, id, opener) {
+    const K = window.KabaCard;
+    const { byId } = allCards(full);
+    const c = byId.get(id);
+    if (!c) return;
+    const p = c.player;
+    const team = full.teams.find((t) => t.id === p.teamId);
+    const hero = c.main ? c.main.hero : "";
+    const tier = tierOfPlayer(full, p);
+    const pool = [...byId.values()].filter((x) => !chosenTier || tierOfPlayer(full, x.player) === chosenTier);
+    const rated = window.KabaHeroes.roleLeaders(pool, p.role).find((r) => r.card === c);
+    const demo = new URLSearchParams(location.search).has("demo");
+    const teamHref = team ? `team.html?team=${encodeURIComponent(team.id)}&player=${encodeURIComponent(p.id)}${demo ? "&demo" : ""}` : "";
+    const colors = team && window.KabaCrest ? window.KabaCrest.colors(team) : null;
+    let dlg = document.getElementById("lb-dialog");
+    if (!dlg) {
+      document.body.insertAdjacentHTML("beforeend", '<dialog id="lb-dialog" class="lb-dialog" aria-labelledby="lb-dialog-title"></dialog>');
+      dlg = document.getElementById("lb-dialog");
+      dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest(".lb-dialog-close")) dlg.close(); });
+      dlg.addEventListener("close", () => { if (dlg._opener) dlg._opener.focus(); });
+    }
+    dlg._opener = opener;
+    dlg.dataset.role = c.role || p.role || "";
+    dlg.style.cssText = colors ? `--team:${colors[0]};--team2:${colors[1]}` : "";
+    const breakdown = rated ? `
+      <div class="lb-break">
+        <div class="tv-best-label">${esc(window.KabaCard.ROLE_NAMES[p.role] || p.role)} rating ${rated.rating}${chosenTier ? ` · ${esc(chosenTier)}` : " · all tiers"}</div>
+        <ul>${rated.parts.map((x) => `<li><span>${esc(x.stat.label)}${x.stat.lower ? " (fewest)" : ""}</span>
+          <b>${window.KabaHeroes.fmt(x.stat, x.value)}</b><small>#${x.rank} of ${rated.n}</small>
+          <span class="tv-s-bar"><span style="width:${Math.round(x.pct * 100)}%"></span></span></li>`).join("")}</ul>
+      </div>` : "";
+    dlg.innerHTML = `
+      <div class="lb-dialog-in">
+        <button type="button" class="lb-dialog-close" aria-label="Close">✕</button>
+        <div class="lb-dialog-art" style="--focus:${K.focusOf(hero)}" aria-hidden="true">${K.fullArt(hero, "lb-dialog-full") || K.heroArt(hero, "lb-dialog-portrait")}</div>
+        <div class="lb-dialog-head">
+          ${team && window.KabaCrest ? window.KabaCrest.svg(team, { cls: "lb-dialog-crest", uid: "dl" }) : ""}
+          <div><div class="tv-kicker">${team ? esc(team.name) : "No team"}${tier ? ` · ${esc(tier)}` : ""}</div>
+            <div class="lb-dialog-name">${esc(p.name)}</div></div>
+          ${teamHref ? `<a class="btn btn-ghost" href="${teamHref}">View team →</a>` : ""}
+        </div>
+        <div class="lb-dialog-body">
+          ${K.statCard(c, team && team.captainId, { titleId: "lb-dialog-title", open: true })}
+          ${breakdown}
+        </div>
+      </div>`;
+    dlg.showModal();
+    dlg.querySelector(".lb-dialog-close").focus();
+  }
+
   const crest = (t) => (window.KabaCrest ? window.KabaCrest.svg(t, { cls: "lb-crest", uid: "lb" }) : "");
 
   function render(full, root) {
     if (window.KabaCrest) window.KabaCrest.assign(full.teams);
+    if (window.KabaCard) window.KabaCard.addFilters();
     const tiers = tiersOf(full);
     if (chosenTier === null || (chosenTier && !tiers.includes(chosenTier))) chosenTier = tiers[0] || "";
     const m = forTier(full, chosenTier);
@@ -132,6 +249,7 @@
       ${picker}
       <p class="page-sub">${chosenTier ? `${esc(chosenTier)}: ` : ""}${m.matches.length} match${m.matches.length === 1 ? "" : "es"} and ${maps} map${maps === 1 ? "" : "s"} played.</p>
       <div class="lb-grid">
+        ${panel(chosenTier ? `${esc(chosenTier)} top players` : "Top players", "The top 3 in each role. Animated cards are top 10 in a key stat for their tier", topPlayers(full, chosenTier))}
         ${panel(chosenTier ? `${esc(chosenTier)} standings` : "Team standings", chosenTier ? "" : "All tiers together. Pick a tier to see its own table.", standingsTable(m))}
         <div class="lb-two">
           ${panel("MVP leaderboard", "Most MVP votes from opposing captains", mvpList(m))}
@@ -139,6 +257,7 @@
         </div>
         ${panel("Map record by game mode", "How each team does on each type of map", modeTable(m))}
       </div>`;
+    root.querySelectorAll(".lb-card").forEach((b) => b.addEventListener("click", () => openPlayer(full, b.dataset.player, b)));
     root.querySelectorAll(".tier-tab").forEach((b) => b.addEventListener("click", () => {
       chosenTier = b.dataset.tier;
       render(full, root);

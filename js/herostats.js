@@ -166,7 +166,7 @@
     const ok = cards.filter((c) => c.main && c.totalSeconds >= MIN_TOTAL);
     ok.forEach((c) => {
       c.overall = {};
-      KEY_STATS.forEach((s) => {
+      STATS.filter((s) => !s.pct).forEach((s) => {
         const sum = c.heroes.reduce((a, h) => a + (h.sums[s.key] || 0), 0);
         c.overall[s.key] = (sum * 600) / c.totalSeconds;
       });
@@ -196,6 +196,36 @@
       c.fx = !top ? "" : top.rank === 1 ? "inferno" : top.rank <= 3 ? "blaze" : "charged";
     });
     return cards;
+  }
+
+  // --- Role leaders -----------------------------------------------------------
+  // Leaderboards ranks each role by a rating: the average percentile across the
+  // stats that matter for that role, over all heroes played, per 10 minutes.
+  const ROLE_STATS = {
+    Tank: ["damage_blocked", "eliminations", "final_blows", "hero_damage", "deaths"],
+    DPS: ["final_blows", "eliminations", "hero_damage", "solo_kills", "deaths"],
+    Support: ["healing", "assists", "eliminations", "deaths"],
+  };
+
+  // cards: one tier's (or the whole league's) cards. Returns the role's players, best first.
+  function roleLeaders(cards, role) {
+    const keys = ROLE_STATS[role] || [];
+    const group = cards.filter((c) => c.overall && c.player.role === role);
+    if (!group.length) return [];
+    const rated = group.map((c) => {
+      const parts = keys.map((k) => {
+        const s = STATS.find((x) => x.key === k);
+        const v = c.overall[k];
+        const others = group.map((o) => o.overall[k]);
+        const better = others.filter((o) => (s.lower ? o < v : o > v)).length;
+        const pct = group.length > 1 ? (group.length - 1 - better) / (group.length - 1) : 1;
+        return { stat: s, value: v, rank: better + 1, pct };
+      });
+      const total = parts.reduce((a, p) => a + p.stat.weight, 0);
+      const rating = Math.round((parts.reduce((a, p) => a + p.pct * p.stat.weight, 0) / total) * 100);
+      return { card: c, rating, parts, n: group.length };
+    });
+    return rated.sort((a, b) => b.rating - a.rating || b.card.totalSeconds - a.card.totalSeconds);
   }
 
   // --- Formatting -----------------------------------------------------------
@@ -229,6 +259,6 @@
 
   window.KabaHeroes = {
     buildCards: buildAll, roleOf, fmt, unit, duration, monogram, poolName, ICONS, TIERS, STATS,
-    MIN_SECONDS, MIN_POOL, LEGENDARY, EPIC, KEY_STATS, MIN_TOTAL, TOP,
+    MIN_SECONDS, MIN_POOL, LEGENDARY, EPIC, KEY_STATS, MIN_TOTAL, TOP, ROLE_STATS, roleLeaders,
   };
 })();

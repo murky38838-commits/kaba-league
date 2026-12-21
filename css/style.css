@@ -635,6 +635,74 @@ table.heat td.cell.none { color: var(--text-2); }
 .team-head h2 { flex: 1; min-width: 0; }
 .team-tier { font-size: 0.7rem; font-weight: 800; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; vertical-align: 3px; }
 .lb-crest { width: 22px; height: auto; vertical-align: -6px; margin-right: 8px; }
+/* ---- Leaderboards: top player splash cards per role ---- */
+.lb-tops { display: grid; gap: 22px; }
+.lb-role-h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--role); }
+.lb-role-icon { width: 18px; display: inline-flex; }
+.lb-role-icon svg { width: 100%; fill: var(--role); stroke: var(--role); }
+.lb-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 24px 4px 4px; align-items: end; }
+.lb-card { position: relative; isolation: isolate; padding: 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.12); cursor: pointer; font: inherit; color: var(--text); text-align: left; transition: transform 0.15s ease; }
+.lb-card:hover { transform: translateY(-4px); }
+.lb-card .fx { position: absolute; pointer-events: none; z-index: -1; }
+.lb-card-in { position: relative; display: block; height: 250px; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(80% 60% at 50% 30%, color-mix(in srgb, var(--role) 35%, transparent), transparent 75%), #111727; }
+.lb-card.first .lb-card-in { height: 290px; }
+.lb-art { position: absolute; inset: 0; }
+.lb-art-full { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(calc(var(--focus, 68) * -1%)); }
+.lb-art-portrait { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.lb-art::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10, 13, 22, 0.35), transparent 25% 40%, rgba(10, 13, 22, 0.95) 88%), linear-gradient(0deg, color-mix(in srgb, var(--role) 22%, transparent), transparent 50%); }
+.lb-place { position: absolute; top: 6px; left: 10px; font-size: 1.9rem; font-weight: 900; font-style: italic; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
+.lb-card.first .lb-place { color: #ffd36b; font-size: 2.3rem; }
+.lb-card-crest { position: absolute; top: 8px; right: 8px; width: 34px; }
+.lb-card-crest-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+.lb-card-text { position: absolute; left: 12px; right: 62px; bottom: 12px; display: flex; flex-direction: column; gap: 1px; }
+.lb-card-badge { align-self: flex-start; max-width: 100%; margin-bottom: 4px; padding: 2px 7px; border-radius: 999px; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #10131c; background: linear-gradient(90deg, var(--fx3), var(--fx2)); }
+.lb-card.fx-inferno .lb-card-badge { color: #fff; background: linear-gradient(90deg, var(--fx1), var(--fx2)); }
+.lb-card-hero { color: var(--role); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+.lb-card-name { font-size: 1.25rem; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-card-team { color: var(--text-2); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-rating { position: absolute; right: 10px; bottom: 12px; display: grid; justify-items: center; padding: 4px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.15); }
+.lb-rating b { font-size: 1.35rem; line-height: 1; }
+.lb-rating small { font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-2); }
+/* Same effects as the team view's roster cards */
+.lb-card.fx-inferno, .lb-card.fx-blaze { background: linear-gradient(0deg, var(--fx3), var(--fx2) 30%, var(--fx1)); animation: fx-heat 1.6s ease-in-out infinite alternate; }
+.lb-card.fx-charged { background: conic-gradient(from var(--fx-angle), var(--fx1), var(--fx3), var(--fx2), var(--fx1) 50%, var(--fx3), var(--fx2), var(--fx1)); animation: fx-spin 3s linear infinite; }
+.lb-card .fx-fire { inset: -26px -10px -6px; border-radius: 20px; }
+.lb-card.fx-blaze .fx-fire { inset: -18px -8px -5px; }
+@media (max-width: 760px) {
+  .lb-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .lb-card { scroll-snap-align: start; }
+}
+
+/* Full stats pop-up */
+.lb-dialog { padding: 0; border: 2px solid var(--team, var(--accent)); border-radius: 18px; background: #0b0f19; color: var(--text);
+  width: min(800px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--team, var(--accent)) 15%, transparent), 0 40px 120px rgba(0, 0, 0, 0.7); }
+.lb-dialog[open] { animation: lb-in 0.22s ease-out; }
+.lb-dialog::backdrop { background: rgba(4, 6, 12, 0.78); backdrop-filter: blur(3px); }
+@keyframes lb-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+.lb-dialog-in { position: relative; }
+.lb-dialog-close { position: absolute; top: 10px; right: 10px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(10, 13, 22, 0.7); color: var(--text); font: inherit; font-size: 1rem; cursor: pointer; }
+.lb-dialog-close:hover { background: rgba(10, 13, 22, 0.95); }
+.lb-dialog-art { position: relative; height: 230px; overflow: hidden; background: radial-gradient(70% 90% at 50% 20%, color-mix(in srgb, var(--role) 35%, transparent), transparent 75%), #111727; }
+.lb-dialog-full { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(calc(var(--focus, 68) * -1%)); }
+.lb-dialog-portrait { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.lb-dialog-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, #0b0f19); }
+.lb-dialog-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; margin-top: -58px; padding: 0 20px; flex-wrap: wrap; }
+.lb-dialog-crest { width: 64px; height: auto; filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--team, var(--accent)) 55%, transparent)); }
+.lb-dialog-name { font-size: 1.9rem; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; }
+.lb-dialog-head .btn { margin-left: auto; }
+.lb-dialog-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; padding: 16px 20px 22px; }
+.lb-break { padding: 12px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.1); border-left: 3px solid var(--role); align-self: start; }
+.lb-break ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.lb-break li { display: grid; grid-template-columns: 1fr auto auto; column-gap: 10px; align-items: baseline; font-size: 0.88rem; }
+.lb-break li small { color: var(--text-2); font-size: 0.72rem; }
+.lb-break .tv-s-bar { grid-column: 1 / -1; margin-top: 4px; }
+@media (max-width: 700px) {
+  .lb-dialog-body { grid-template-columns: 1fr; }
+  .lb-dialog-art { height: 180px; }
+  .lb-dialog-name { font-size: 1.5rem; }
+}
 /* Teams page: link into the team view */
 .team-card h2 a { color: inherit; text-decoration: none; }
 .team-card h2 a:hover { color: var(--accent-2); }
