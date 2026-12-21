@@ -11,6 +11,7 @@
     matches: "data/sample/matches.csv",
     maps: "data/sample/maps.csv",
     mvp_votes: "data/sample/mvp_votes.csv",
+    player_stats: "data/sample/player_stats.csv",
   };
 
   // Overwatch game-mode types (keep in step with MAP_MODES in league/schema.py).
@@ -119,6 +120,7 @@
           name: p.discord_name || "(unknown)",
           battletag: p.battletag || "",
           role: p.role || "",
+          tier: p.tier || "",
           teamId: p.team_id || "",
           team,
           registeredAt: parseDate(p.registered_at),
@@ -140,7 +142,7 @@
     players.sort((a, b) => a.name.localeCompare(b.name));
 
     const league = buildLeague(raw, teams, teamById, players);
-    return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample }, league);
+    return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample, playerStats: raw.player_stats || [] }, league);
   }
 
   // Matches, per-map results and MVP votes -> standings (mirrors league/leaderboard.py).

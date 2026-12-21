@@ -2,6 +2,8 @@
 (function () {
   "use strict";
   const { esc, badge } = window.KabaUI;
+  const DEMO = new URLSearchParams(location.search).has("demo");
+  const teamLink = (t) => `team.html?team=${encodeURIComponent(t.id)}${DEMO ? "&demo" : ""}`;
 
   function member(p, team) {
     const captain = p.id === team.captainId ? '<span class="captain">Captain</span>' : "";
@@ -24,10 +26,11 @@
     const captainName = t.captain ? esc(t.captain.name) : '<span class="muted">not set</span>';
     const pctDone = n ? Math.round((t.eligibleCount / n) * 100) : 0;
     return `<article class="panel team-card">
-      <div class="team-head"><h2>${esc(t.name)}</h2>${status}</div>
+      <div class="team-head"><h2><a href="${teamLink(t)}">${esc(t.name)}</a></h2>${status}</div>
       <p class="team-meta">Captain: ${captainName} · ${n} player${n === 1 ? "" : "s"}</p>
       <div class="progress" role="img" aria-label="${t.eligibleCount} of ${n} players eligible"><span style="width:${pctDone}%"></span></div>
-      ${n ? `<ul class="roster">${t.members.map((p) => member(p, t)).join("")}</ul>` : '<p class="empty">No players yet.</p>'}
+      ${n ? `<ul class="roster">${t.members.map((p) => member(p, t)).join("")}</ul>`   : '<p class="empty">No players yet.</p>'}
+      <a class="btn btn-ghost team-open" href="${teamLink(t)}">View team →</a>
     </article>`;
   }
 

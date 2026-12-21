@@ -16,6 +16,34 @@ window.KABA_CONFIG = {
   // Optional: shown as a "Join the Discord" button when set.
   discordInvite: "",
 
+  // Optional hero pictures for the team view. Leave "" to use the generated
+  // graphics. To use your own images, put one file per hero in docs/assets/heroes/
+  // named after the hero in lower case, accents removed and other characters
+  // turned into dashes: ana.webp, lucio.webp, d-va.webp, soldier-76.webp,
+  // wrecking-ball.webp, then point heroArt at them ({hero} is replaced by the name).
+  // Tall portraits with a transparent background look best. Only use pictures
+  // you have the right to publish.
+  heroArt: "assets/heroes/{hero}.webp",
+
+  // Optional full-body art shown behind the selected player, from each hero's
+  // page on the Overwatch site (the wide 2600_<Hero> background image). Same
+  // file naming as above, in assets/heroes/full/. Heroes without a file show
+  // their portrait instead. heroFullFocus says how far across each image (in %)
+  // the hero stands, so they can be centred; 68 is used if a hero isn't listed.
+  heroFullArt: "assets/heroes/full/{hero}.webp",
+  heroFullFocus: {
+    ana: 69, anran: 69, ashe: 69, baptiste: 69, bastion: 70, brigitte: 70,
+    cassidy: 67, "d-mon": 70, "d-va": 66, doctrine: 70, domina: 70, doomfist: 66,
+    echo: 68, emre: 68, freja: 67, genji: 68, hanzo: 66, hazard: 69,
+    hudson: 69, illari: 67, "jetpack-cat": 70, "junker-queen": 66, junkrat: 69, juno: 67,
+    kiriko: 68, lifeweaver: 65, lucio: 69, mauga: 70, mei: 69, mercy: 69,
+    mizuki: 69, moira: 68, orisa: 70, pharah: 68, ramattra: 69, reaper: 70,
+    reinhardt: 67, roadhog: 70, shion: 71, sierra: 70, sigma: 70, sojourn: 66,
+    "soldier-76": 68, sombra: 69, symmetra: 68, torbjorn: 71, tracer: 68, vendetta: 70,
+    venture: 70, widowmaker: 68, winston: 66, "wrecking-ball": 69, wuyang: 70, zarya: 70,
+    zenyatta: 68,
+  },
+
   csv: {
     // The number is each tab's gid (the #gid= part of its address in the sheet).
     players: tab(2018150139),
