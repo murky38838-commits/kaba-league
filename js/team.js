@@ -81,7 +81,7 @@
     const dots = form.map((f) => `<span class="tv-dot ${f.won ? "win" : "loss"}" title="${f.won ? "Won" : "Lost"} vs ${esc(f.vs)}">${f.won ? "✓" : "✕"}</span>`).join("");
     return `
       <header class="tv-team">
-        <div class="tv-kicker">Team${place ? ` · #${place} in standings` : ""}</div>
+        <div class="tv-kicker">${team.tier ? esc(team.tier) : "Team"}${place ? ` · #${place}${team.tier ? "" : " in standings"}` : ""}</div>
         <h1 class="tv-team-name">${esc(team.name)}</h1>
         <div class="tv-team-meta">${record}${team.captain ? ` · Captain ${esc(team.captain.name)}` : ""}</div>
         ${dots ? `<div class="tv-form"><span class="tv-form-label">Last ${form.length}</span>${dots}</div>` : ""}
@@ -213,7 +213,9 @@
     return `
       <h1 class="page-title">Teams</h1>
       <p class="page-sub">Pick a team to see its roster, best map and player stats.</p>
-      <div class="tv-pick">${model.teams.map((t) => `<a class="panel" href="${link({ team: t.id })}">${esc(t.name)} <span aria-hidden="true">→</span></a>`).join("")}</div>`;
+      ${[...new Set(model.teams.map((t) => t.tier || ""))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((tier) => `
+        ${tier ? `<h2 class="tv-pick-tier">${esc(tier)}</h2>` : ""}
+        <div class="tv-pick">${model.teams.filter((t) => (t.tier || "") === tier).map((t) => `<a class="panel" href="${link({ team: t.id })}">${esc(t.name)} <span aria-hidden="true">→</span></a>`).join("")}</div>`).join("")}`;
   }
 
   function render(model, el) {
@@ -226,8 +228,10 @@
     const strip = cards.slice().sort((a, b) =>
       (ROLE_ORDER[a.role || a.player.role] ?? 3) - (ROLE_ORDER[b.role || b.player.role] ?? 3)
       || b.totalSeconds - a.totalSeconds || a.player.name.localeCompare(b.player.name));
-    const standingIdx = model.standings.findIndex((s) => s.team.id === team.id);
-    const standing = model.standings[standingIdx];
+    // Rank within the team's own tier (teams only play their tier).
+    const tierTable = model.standings.filter((s) => (s.team.tier || "") === (team.tier || ""));
+    const standingIdx = tierTable.findIndex((s) => s.team.id === team.id);
+    const standing = tierTable[standingIdx];
     const form = model.matches
       .filter((m) => m.team1.id === team.id || m.team2.id === team.id)
       .slice(0, 5)
@@ -241,7 +245,7 @@
       <div class="tv-bar-top">
         <a href="teams.html${DEMO ? "?demo" : ""}" class="tv-back">← All teams</a>
         <label class="tv-switch"><span>Team</span>
-          <select id="tv-team">${model.teams.map((t) => `<option value="${esc(t.id)}"${t.id === team.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+          <select id="tv-team">${model.teams.map((t) => `<option value="${esc(t.id)}"${t.id === team.id ? " selected" : ""}>${esc(t.name)}${t.tier ? ` (${esc(t.tier)})` : ""}</option>`).join("")}</select>
         </label>
       </div>
       <section class="tv" aria-label="${esc(team.name)}">

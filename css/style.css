@@ -524,6 +524,12 @@ table.heat td.cell.none { color: var(--text-2); }
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(60% 90% at 50% 40%, transparent 40%, rgba(10, 13, 22, 0.55)), linear-gradient(0deg, color-mix(in srgb, var(--role) 18%, transparent), transparent 40%);
 }
+/* Tier tabs (Leaderboards) and tier groups (team picker) */
+.tier-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.tier-tab { font: inherit; font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.tier-tab:hover { color: var(--text); }
+.tier-tab[aria-pressed="true"] { color: #141a28; background: var(--accent); border-color: var(--accent); }
+.tv-pick-tier { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-2); margin: 18px 0 8px; }
 /* Teams page: link into the team view */
 .team-card h2 a { color: inherit; text-decoration: none; }
 .team-card h2 a:hover { color: var(--accent-2); }

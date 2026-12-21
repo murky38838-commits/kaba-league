@@ -92,19 +92,54 @@
     return `<section class="panel"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${body}</section>`;
   }
 
-  function render(m, root) {
+  // Tiers in the order teams are listed (Tier 1 first); "" means no tiers set.
+  function tiersOf(m) {
+    const order = (window.KabaHeroes && window.KabaHeroes.TIERS) || [];
+    const rank = (t) => (order.includes(t) ? order.indexOf(t) : 99);
+    return [...new Set(m.teams.map((t) => t.tier).filter(Boolean))]
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true }));
+  }
+
+  // The league with only one tier's teams, matches and votes.
+  function forTier(m, tier) {
+    if (!tier) return m;
+    const ids = new Set(m.teams.filter((t) => t.tier === tier).map((t) => t.id));
+    const players = new Set(m.players.filter((p) => ids.has(p.teamId)).map((p) => p.id));
+    return Object.assign({}, m, {
+      standings: m.standings.filter((r) => ids.has(r.team.id)),
+      matches: m.matches.filter((x) => ids.has(x.team1.id) || ids.has(x.team2.id)),
+      mvps: m.mvps.filter((r) => players.has(r.player.id)),
+    });
+  }
+
+  let chosenTier = null;
+
+  function render(full, root) {
+    const tiers = tiersOf(full);
+    if (chosenTier === null || (chosenTier && !tiers.includes(chosenTier))) chosenTier = tiers[0] || "";
+    const m = forTier(full, chosenTier);
     const maps = m.matches.reduce((n, x) => n + x.maps.length, 0);
+    const picker = tiers.length ? `
+      <div class="tier-tabs" role="group" aria-label="Tier">
+        ${tiers.map((t) => `<button type="button" class="tier-tab" data-tier="${esc(t)}" aria-pressed="${t === chosenTier}">${esc(t)}</button>`).join("")}
+        <button type="button" class="tier-tab" data-tier="" aria-pressed="${chosenTier === ""}">All tiers</button>
+      </div>` : "";
     root.innerHTML = `
       <h1 class="page-title">Leaderboards</h1>
-      <p class="page-sub">${m.matches.length} match${m.matches.length === 1 ? "" : "es"} and ${maps} map${maps === 1 ? "" : "s"} played.</p>
+      ${picker}
+      <p class="page-sub">${chosenTier ? `${esc(chosenTier)}: ` : ""}${m.matches.length} match${m.matches.length === 1 ? "" : "es"} and ${maps} map${maps === 1 ? "" : "s"} played.</p>
       <div class="lb-grid">
-        ${panel("Team standings", "", standingsTable(m))}
+        ${panel(chosenTier ? `${esc(chosenTier)} standings` : "Team standings", chosenTier ? "" : "All tiers together. Pick a tier to see its own table.", standingsTable(m))}
         <div class="lb-two">
           ${panel("MVP leaderboard", "Most MVP votes from opposing captains", mvpList(m))}
           ${panel("Recent matches", "Newest first, with each map's game mode and result", recentMatches(m))}
         </div>
         ${panel("Map record by game mode", "How each team does on each type of map", modeTable(m))}
       </div>`;
+    root.querySelectorAll(".tier-tab").forEach((b) => b.addEventListener("click", () => {
+      chosenTier = b.dataset.tier;
+      render(full, root);
+    }));
   }
 
   window.KabaUI.page({ active: "leaderboards", render });

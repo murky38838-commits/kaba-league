@@ -4,8 +4,8 @@
 // tab (one row per player, per map, per hero, from the Workshop log).
 (function () {
   "use strict";
-  // Skill tiers, lowest first (keep in step with TIERS in league/schema.py).
-  const TIERS = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grandmaster", "Champion"];
+  // League tiers, top first (keep in step with TIERS in league/schema.py).
+  const TIERS = ["Tier 1", "Tier 2", "Tier 3", "Tier 4", "Tier 5"];
 
   // Used to pick which stats make sense for a hero. Heroes missing from this
   // list (new releases) fall back to the player's registered role.

@@ -107,7 +107,7 @@
 
     const teams = raw.teams
       .filter((t) => t.team_id)
-      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, members: [] }));
+      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, tier: t.tier || "", members: [] }));
     const teamById = new Map(teams.map((t) => [t.id, t]));
 
     const players = raw.players
