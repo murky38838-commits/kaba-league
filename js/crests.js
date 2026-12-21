@@ -108,8 +108,8 @@
       assigned.set(t.id, {
         colors: PALETTES[i],
         shape: SHAPES[h % SHAPES.length],
-        emblem: kw ? kw[1] : FALLBACK[(h >> 4) % FALLBACK.length],
-        stripes: (h >> 8) % 3,
+        emblem: kw ? kw[1] : FALLBACK[(h >>> 4) % FALLBACK.length],
+        stripes: (h >>> 8) % 3,
       });
     });
   }
