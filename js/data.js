@@ -221,11 +221,18 @@
     return { matches, standings, mvps, modes: MODES };
   }
 
+  // Demo or real league: ?demo or ?real in the address, else defaultView in config.js.
+  // MODE is what links must carry to stay in the current one ("" when it's the default).
+  const query = new URLSearchParams(location.search);
+  const DEMO_FIRST = (window.KABA_CONFIG || {}).defaultView === "demo";
+  const DEMO = query.has("real") ? false : query.has("demo") || DEMO_FIRST;
+  const MODE = DEMO === DEMO_FIRST ? "" : DEMO ? "demo" : "real";
+
   async function load() {
     const cfg = (window.KABA_CONFIG && window.KABA_CONFIG.csv) || {};
     const names = Object.keys(SAMPLE);
     // Sample data only when nothing is configured, so real and fake never mix.
-    const sample = names.every((n) => !cfg[n]) || new URLSearchParams(location.search).has("demo");
+    const sample = names.every((n) => !cfg[n]) || DEMO;
     const results = await Promise.all(names.map((n) => {
       const url = sample ? SAMPLE[n] : cfg[n];
       return url ? fetchCSV(n, url) : Promise.resolve([]);
@@ -234,5 +241,5 @@
     return build(raw, sample);
   }
 
-  window.Kaba = { load, parseCSV, toRecords, escapeHTML, build };
+  window.Kaba = { DEMO, MODE, DEMO_FIRST, load, parseCSV, toRecords, escapeHTML, build };
 })();

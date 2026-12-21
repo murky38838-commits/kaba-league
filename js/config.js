@@ -3,12 +3,16 @@
 // pick the tab > "Comma-separated values (.csv)" > Publish, then copy the link.
 //
 // Leave ALL the URLs empty ("") to preview the design with the fake sample
-// data in data/sample/. Once any URL is set, only real data is used, but you
-// can still see the demo by adding ?demo to any page's address.
+// data in data/sample/. Once any URL is set, defaultView below picks which data
+// visitors see; add ?real or ?demo to any page's address to see the other.
 const SHEET = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRWHJrQisp-4Pnjj3roKa2S-8S2lh3II6NUJbQW7rOH4aocPnWJy5JGoRbqM28WoFlEJBLedRfRH35Z/pub";
 const tab = (gid) => `${SHEET}?gid=${gid}&single=true&output=csv`;
 
 window.KABA_CONFIG = {
+  // What visitors see first: "demo" (made-up league) or "real" (your sheet).
+  // Change this to "real" when the season starts.
+  defaultView: "demo",
+
   leagueName: "Kaba League",
   tagline: "Overwatch community league",
   logo: "assets/logo.svg", // swap for your own logo file (square works best)

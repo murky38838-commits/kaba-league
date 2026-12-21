@@ -122,13 +122,14 @@
   function colors(team) { return look(team).colors; }
 
   // The badge as inline SVG. size is the CSS width; the height follows.
+  let count = 0;
   function svg(team, opts = {}) {
     const logo = cfg.teamLogos && cfg.teamLogos[team.id];
     const cls = `crest${opts.cls ? " " + opts.cls : ""}`;
     if (logo) return `<img class="${cls}" src="${String(logo).replace(/"/g, "&quot;")}" alt="" loading="lazy">`;
     const L = look(team);
     const [main, accent] = L.colors;
-    const id = `cr-${team.id.replace(/[^a-z0-9-]/gi, "")}-${opts.uid || "x"}`;
+    const id = `cr-${team.id.replace(/[^a-z0-9-]/gi, "")}-${opts.uid || "x"}${++count}`;
     const stripes = [
       `<path d="M-10 70 110 -10v14L-10 84Z" fill="#fff" opacity=".12"/>`,
       `<path d="M-10 40h120v10H-10Zm0 18h120v4H-10Z" fill="#fff" opacity=".10"/>`,

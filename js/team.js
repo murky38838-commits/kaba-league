@@ -8,15 +8,15 @@
   const { esc } = window.KabaUI;
   const H = window.KabaHeroes;
   const C = window.KabaCrest;
-  const { addFilters, fxLayer, FX, HEX, roleIcon, heroArt, fullArt, statCard, REDUCED } = window.KabaCard;
+  const { addFilters, fxLayer, FX, HEX, roleIcon, heroArt, fullArt, statCard, REDUCED, openDialog, ratingBlock, isPhone } = window.KabaCard;
   const cfg = window.KABA_CONFIG || {};
-  const DEMO = new URLSearchParams(location.search).has("demo");
+  const { MODE } = window.Kaba;
   const ROLE_ORDER = { Tank: 0, DPS: 1, Support: 2 };
   function link(params) {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => { if (v) q.set(k, v); });
     let s = q.toString();
-    if (DEMO) s += (s ? "&" : "") + "demo";
+    if (MODE) s += (s ? "&" : "") + MODE;
     return `team.html${s ? "?" + s : ""}`;
   }
 
@@ -183,12 +183,16 @@
     return {
       cards, strip, selected,
       html: `
-        <section class="tv" aria-label="${esc(team.name)}" style="--team:${main};--team2:${accent}">
+        <section class="tv" data-show="roster" aria-label="${esc(team.name)}" style="--team:${main};--team2:${accent}">
           <div class="tv-stage" id="tv-stage"></div>
           <div class="tv-left">
             ${teamHeader(team, standing, standing && standing.played ? standingIdx + 1 : 0, form)}
             ${mapTile(bestMode(standing))}
             <h2 class="tv-h">Most played</h2>
+            <div class="seg tv-tabs" role="group" aria-label="Show">
+              <button type="button" data-show="roster" aria-pressed="true">Roster</button>
+              <button type="button" data-show="most" aria-pressed="false">Most played</button>
+            </div>
             <div id="tv-most"></div>
           </div>
           <aside class="tv-card" id="tv-card" aria-live="polite"></aside>
@@ -203,6 +207,7 @@
   // --- Page -------------------------------------------------------------------------
   function render(model, el) {
     addFilters();
+    document.body.classList.add("wide");
     C.assign(model.teams);
     const all = new Map(H.buildCards(model).map((c) => [c.player.id, c]));
     const tiers = [...new Set(model.teams.map((t) => t.tier || ""))].sort(tierSort);
@@ -216,15 +221,20 @@
     const body = el.querySelector("#tv-body");
 
     function drawSelect() {
+      ts.className = team ? "picked" : "";
       ts.innerHTML = (team ? "" : `<h1 class="page-title">Teams</h1>
         <p class="page-sub">Pick a tier, then a team, to see its roster, best map and player stats.</p>`)
         + teamSelect(model, tiers, tier, team && team.id, !team);
+      const row = ts.querySelector(".ts-row"), cur = ts.querySelector('.ts-team[aria-current]');
+      if (cur) row.scrollLeft = cur.offsetLeft - row.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2;
     }
 
     function drawPlayer() {
       const id = state.selected ? state.selected.player.id : "";
       body.querySelector("#tv-most").innerHTML = mostPlayed(state.cards, id);
-      body.querySelector("#tv-roster").innerHTML = state.strip.map((c) => rosterCard(c, id, team.captainId)).join("");
+      const roster = body.querySelector("#tv-roster"), left = roster.scrollLeft;
+      roster.innerHTML = state.strip.map((c) => rosterCard(c, id, team.captainId)).join("");
+      roster.scrollLeft = left;
       body.querySelector("#tv-stage").innerHTML = state.selected ? splash(state.selected) : "";
       body.querySelector("#tv-card").innerHTML = state.selected ? statCard(state.selected, team.captainId) : "";
       body.querySelector(".tv").dataset.role = state.selected ? (state.selected.role || state.selected.player.role || "") : "";
@@ -264,17 +274,49 @@
       }
     });
 
-    body.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-player]");
-      if (!btn || !state) return;
-      const next = state.cards.find((c) => c.player.id === btn.dataset.player);
-      if (!next || next === state.selected) return;
+    // Phones: a tapped player opens as a sheet, as there's no room for the stat card beside the roster.
+    function openSheet(id, btn) {
+      const tierCards = [...all.values()].filter((c) => (c.player.tier || "") === (team.tier || ""));
+      const t = team;
+      openDialog({
+        ids: state.strip.map((c) => c.player.id), id, opener: btn,
+        get: (pid) => {
+          const c = all.get(pid);
+          const rated = H.roleLeaders(tierCards, c.player.role).find((r) => r.card === c);
+          return { card: c, team: t, tier: t.tier, rating: ratingBlock(rated, c.player.role, t.tier) };
+        },
+      });
+    }
+
+    function pick(next, sel) {
       state.selected = next;
       drawPlayer();
       history.replaceState(null, "", link({ team: team.id, player: next.player.id }));
-      const sel = btn.classList.contains("tv-rc") ? ".tv-rc" : ".tv-most-row";
       const again = body.querySelector(`${sel}[data-player="${CSS.escape(next.player.id)}"]`);
-      if (again) again.focus({ preventScroll: true });
+      if (again) { again.focus({ preventScroll: true }); again.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    }
+
+    body.addEventListener("click", (e) => {
+      const show = e.target.closest(".tv-tabs [data-show]");
+      if (show) {
+        body.querySelector(".tv").dataset.show = show.dataset.show;
+        body.querySelectorAll(".tv-tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b === show)));
+        return;
+      }
+      const btn = e.target.closest("[data-player]");
+      if (!btn || !state) return;
+      if (isPhone()) { openSheet(btn.dataset.player, btn); return; }
+      const next = state.cards.find((c) => c.player.id === btn.dataset.player);
+      if (next && next !== state.selected) pick(next, btn.classList.contains("tv-rc") ? ".tv-rc" : ".tv-most-row");
+    });
+
+    // PC: left and right arrows step through the roster.
+    body.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d || !state || isPhone() || !e.target.closest(".tv-rc")) return;
+      e.preventDefault();
+      const n = state.strip.length;
+      pick(state.strip[(state.strip.indexOf(state.selected) + d + n) % n], ".tv-rc");
     });
 
     window.onpopstate = () => {

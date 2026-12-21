@@ -64,7 +64,7 @@
   function fullArt(hero, cls = "tv-img-full") {
     const pattern = cfg.heroFullArt;
     if (!pattern || !hero) return "";
-    return `<img class="${cls}" src="${esc(pattern.replace("{hero}", slug(hero)))}" alt="" loading="lazy" style="--focus:${focusOf(hero)}" onerror="this.remove()">`;
+    return `<img class="${cls}" src="${esc(pattern.replace("{hero}", slug(hero)))}" alt="" style="--focus:${focusOf(hero)}" onerror="this.remove()">`;
   }
 
   function honoursBlock(c) {
@@ -144,5 +144,78 @@
       </div>`;
   }
 
-  window.KabaCard = { addFilters, fxLayer, FX, HEX, ROLE_NAMES, roleIcon, slug, heroArt, fullArt, focusOf, honoursBlock, statCard, REDUCED };
+  // Where a player sits in their role's rating (from KabaHeroes.roleLeaders).
+  function ratingBlock(rated, role, scope) {
+    if (!rated) return "";
+    return `
+      <div class="lb-break">
+        <div class="tv-best-label">${esc(ROLE_NAMES[role] || role)} rating ${rated.rating} · ${esc(scope || "all tiers")}</div>
+        <ul>${rated.parts.map((x) => `<li><span>${esc(x.stat.label)}${x.stat.lower ? " (fewest)" : ""}</span>
+          <b>${H.fmt(x.stat, x.value)}</b><small>#${x.rank} of ${rated.n}</small>
+          <span class="tv-s-bar"><span style="width:${Math.round(x.pct * 100)}%"></span></span></li>`).join("")}</ul>
+      </div>`;
+  }
+
+  // Full stats pop-up: a centred window on PC, a sheet from the bottom on phones.
+  // ids: players to step through with the arrows; get(id) -> { card, team, tier, rating, href }.
+  function openDialog({ ids, id, get, opener }) {
+    const Crest = window.KabaCrest;
+    let dlg = document.getElementById("lb-dialog");
+    if (!dlg) {
+      document.body.insertAdjacentHTML("beforeend", '<dialog id="lb-dialog" class="lb-dialog" aria-labelledby="lb-dialog-name"></dialog>');
+      dlg = document.getElementById("lb-dialog");
+      dlg.addEventListener("click", (e) => {
+        if (e.target === dlg || e.target.closest(".lb-dialog-close")) { dlg.close(); return; }
+        const step = e.target.closest("[data-step]");
+        if (step) dlg._step(Number(step.dataset.step));
+      });
+      dlg.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") dlg._step(1);
+        else if (e.key === "ArrowLeft") dlg._step(-1);
+      });
+      dlg.addEventListener("close", () => { if (dlg._opener) dlg._opener.focus({ preventScroll: true }); });
+    }
+    let at = Math.max(0, ids.indexOf(id));
+    function draw() {
+      const { card: c, team, tier, rating, href } = get(ids[at]);
+      const p = c.player;
+      const hero = c.main ? c.main.hero : "";
+      const colors = team && Crest ? Crest.colors(team) : null;
+      dlg.dataset.role = c.role || p.role || "";
+      dlg.style.cssText = colors ? `--team:${colors[0]};--team2:${colors[1]}` : "";
+      dlg.innerHTML = `
+        <div class="lb-dialog-in">
+          <div class="lb-dialog-top"><button type="button" class="lb-dialog-close" aria-label="Close">✕</button></div>
+          <div class="lb-dialog-art" aria-hidden="true">${fullArt(hero, "lb-dialog-full") || heroArt(hero, "lb-dialog-portrait")}</div>
+          <div class="lb-dialog-head">
+            ${team && Crest ? Crest.svg(team, { cls: "lb-dialog-crest", uid: "dl" }) : ""}
+            <div class="lb-dialog-who"><div class="tv-kicker">${team ? esc(team.name) : "No team"}${tier ? ` · ${esc(tier)}` : ""}</div>
+              <div class="lb-dialog-name" id="lb-dialog-name">${esc(p.name)}</div></div>
+            ${href ? `<a class="btn btn-ghost" href="${esc(href)}">View team →</a>` : ""}
+          </div>
+          <div class="lb-dialog-body">${statCard(c, team && team.captainId, { open: true })}${rating || ""}</div>
+          ${ids.length > 1 ? `<div class="lb-dialog-nav">
+            <button type="button" data-step="-1" aria-label="Previous player">←</button>
+            <span aria-live="polite">${at + 1} of ${ids.length}</span>
+            <button type="button" data-step="1" aria-label="Next player">→</button></div>` : ""}
+        </div>`;
+      dlg.scrollTop = 0;
+    }
+    dlg._opener = opener;
+    dlg._step = (d) => {
+      if (ids.length < 2) return;
+      at = (at + d + ids.length) % ids.length;
+      draw();
+      dlg.querySelector(`[data-step="${d}"]`).focus({ preventScroll: true });
+    };
+    draw();
+    dlg.showModal();
+    dlg.querySelector(".lb-dialog-close").focus({ preventScroll: true });
+  }
+
+  // Keep in step with the phone breakpoint in css/style.css.
+  const PHONE = matchMedia("(max-width: 760px)");
+
+  window.KabaCard = {
+    openDialog, ratingBlock, isPhone: () => PHONE.matches, addFilters, fxLayer, FX, HEX, ROLE_NAMES, roleIcon, slug, heroArt, fullArt, focusOf, honoursBlock, statCard, REDUCED };
 })();

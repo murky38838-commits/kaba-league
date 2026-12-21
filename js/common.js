@@ -4,7 +4,7 @@
   const cfg = window.KABA_CONFIG || {};
   const esc = window.Kaba.escapeHTML;
 
-  const DEMO = new URLSearchParams(location.search).has("demo");
+  const { DEMO, MODE, DEMO_FIRST } = window.Kaba;
 
   // [key, file, label, short label for phones]
   const NAV = [
@@ -17,7 +17,7 @@
 
   function header(active) {
     const links = NAV.map(([key, href, label, short]) =>
-      `<a href="${href}${DEMO ? "?demo" : ""}"${key === active ? ' aria-current="page"' : ""} aria-label="${label}">`
+      `<a href="${href}${MODE ? `?${MODE}` : ""}"${key === active ? ' aria-current="page"' : ""} aria-label="${label}">`
       + `<span class="full">${label}</span><span class="short" aria-hidden="true">${short}</span></a>`).join("");
     const invite = cfg.discordInvite
       ? `<a class="btn btn-ghost" href="${esc(cfg.discordInvite)}" target="_blank" rel="noopener">Join the Discord</a>`
@@ -71,9 +71,9 @@
         const model = await window.Kaba.load();
         notice.innerHTML = model.sample
           ? (DEMO
-            ? '<p class="notice">Showing made-up <strong>demo data</strong>. <a href="?">See the real league</a>.</p>'
+            ? '<p class="notice">Showing made-up <strong>demo data</strong>. <a href="?' + (DEMO_FIRST ? "real" : "") + '">See the real league</a>.</p>'
             : '<p class="notice">Showing <strong>sample data</strong>. Add your published CSV links to <code>js/config.js</code> to show the real league.</p>')
-          : "";
+          : DEMO_FIRST ? '<p class="notice">Showing the <strong>real league</strong>. <a href="?">Back to the demo</a>.</p>' : "";
         render(model, content);
         updated.innerHTML = `Last updated <strong>${time(model.loadedAt)}</strong> <span class="muted">· the sheet can take a few minutes to publish changes</span>`;
       } catch (err) {
@@ -85,6 +85,16 @@
         main.removeAttribute("aria-busy");
       }
     }
+
+    // Phones keep only the menu on screen when scrolling; sticky bars sit under it.
+    const head = document.getElementById("site-header");
+    const measure = () => {
+      const set = (k, v) => document.documentElement.style.setProperty(k, `${v}px`);
+      set("--head-h", head.offsetHeight);
+      set("--nav-h", head.querySelector(".nav").offsetHeight);
+    };
+    measure();
+    window.addEventListener("resize", measure);
 
     button.addEventListener("click", run);
     run();

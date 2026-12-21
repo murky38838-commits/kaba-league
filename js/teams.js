@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   const { esc, badge } = window.KabaUI;
-  const DEMO = new URLSearchParams(location.search).has("demo");
-  const teamLink = (t) => `team.html?team=${encodeURIComponent(t.id)}${DEMO ? "&demo" : ""}`;
+  const { MODE } = window.Kaba;
+  const teamLink = (t) => `team.html?team=${encodeURIComponent(t.id)}${MODE ? `&${MODE}` : ""}`;
 
   function member(p, team) {
     const captain = p.id === team.captainId ? '<span class="captain">Captain</span>' : "";
