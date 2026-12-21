@@ -769,6 +769,23 @@ footer { color: var(--text-2); font-size: 0.8rem; text-align: center; padding: 2
   .fx-row .fx-meta { grid-column: 2; text-align: left; font-size: 0.76rem; }
 }
 
+/* Recruitment */
+.ra-grid { list-style: none; margin: 14px 0; padding: 14px 4px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 34px 20px; }
+.ra { display: flex; flex-direction: column; }
+.ra-card { width: 100%; }
+.ra .lb-card-in { height: 210px; }
+.ra-blank { display: grid; place-items: center; height: 80%; opacity: 0.5; }
+.ra-blank svg { width: 74px; fill: var(--role); stroke: var(--role); }
+.ra-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px 6px 0; font-size: 0.92rem; }
+.ra-body p { margin: 0; overflow-wrap: anywhere; }
+.ra-when { color: var(--ok-text); font-weight: 700; }
+.ra-none { color: var(--text-2); }
+.ra-stats { list-style: none; margin: 0; padding: 0; }
+.ra-stats li { display: grid; grid-template-columns: 1fr auto 2.6em; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.ra-stats small { color: var(--text-2); text-align: right; }
+.ra-body .btn { margin-top: auto; align-self: start; min-height: 40px; display: inline-flex; align-items: center; }
+.ra-join p { max-width: 70ch; }
+
 /* ==== Team view and Leaderboards: one layout per device ====================
    Phone  up to 760px    one thing at a time, thumb-sized controls, stats in a bottom sheet
    Tablet 761 to 1199px  stacked, with the stat card right under the roster

@@ -58,8 +58,9 @@ window.KABA_CONFIG = {
     matches: tab(1625448441),
     maps: tab(1734500406),
     mvp_votes: tab(1736037310),
-    // These two appear on the site once their tabs are published
+    // These appear on the site once their tabs are published
     player_stats: tab(958183853),
     fixtures: tab(2010112191),
+    free_agents: tab(1206520144),
   },
 };

@@ -13,6 +13,7 @@
     ["teams", "teams.html", "Teams", "Teams"],
     ["fixtures", "fixtures.html", "Fixtures", "Fixtures"],
     ["leaderboards", "leaderboards.html", "Leaderboards", "Ranks"],
+    ["recruitment", "recruitment.html", "Recruitment", "Recruit"],
     ["prerequisites", "prerequisites.html", "Prerequisites", "Prereqs"],
   ];
 
@@ -57,6 +58,9 @@
   function page({ active, render }) {
     document.title = `${NAV.find((n) => n[0] === active)[2]} · ${cfg.leagueName || "League"}`;
     document.querySelector("#site-header .wrap").innerHTML = header(active);
+    // On small phones the menu scrolls sideways: make sure this page's tab is in view.
+    const nav = document.querySelector("#site-header .nav"), here = nav.querySelector('[aria-current="page"]');
+    if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
     const main = document.getElementById("main");
     main.insertAdjacentHTML("afterbegin", statusBar());
     const content = document.getElementById("content");

@@ -13,10 +13,11 @@
     mvp_votes: "data/sample/mvp_votes.csv",
     player_stats: "data/sample/player_stats.csv",
     fixtures: "data/sample/fixtures.csv",
+    free_agents: "data/sample/free_agents.csv",
   };
 
   // Newer tabs: if one isn't published yet, the site carries on without it.
-  const OPTIONAL = ["player_stats", "fixtures"];
+  const OPTIONAL = ["player_stats", "fixtures", "free_agents"];
 
   // Overwatch game-mode types (keep in step with MAP_MODES in league/schema.py).
   const MODES = ["Control", "Escort", "Hybrid", "Push", "Flashpoint", "Clash"];
@@ -147,6 +148,10 @@
 
     const league = buildLeague(raw, teams, teamById, players);
     return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample, playerStats: raw.player_stats || [],
+      // Joining a team takes someone off the list.
+      freeAgents: (raw.free_agents || []).map((a) => ({
+        player: players.find((p) => p.id === a.player_discord_id), about: a.about || "", availability: a.availability || "",
+      })).filter((a) => a.player && !a.player.teamId),
       fixtures: buildFixtures(raw.fixtures || [], teamById, sample) }, league);
   }
 
