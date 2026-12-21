@@ -147,6 +147,57 @@
     });
   }
 
+  function buildAll(model) {
+    return addHonours(buildCards(model));
+  }
+
+  // --- Top 10s ----------------------------------------------------------------
+  // Each player's key stats over all their heroes, ranked within their tier.
+  // A player in the top 10 of any key stat gets a card effect:
+  //   #1 -> "inferno" (purple flames), #2-3 -> "blaze" (fire), #4-10 -> "charged".
+  // Role stats (healing, damage blocked) only compare players of that role, and
+  // as that pool is smaller, only its top quarter counts.
+  const KEY_STATS = ["eliminations", "final_blows", "hero_damage", "healing", "damage_blocked"]
+    .map((k) => STATS.find((s) => s.key === k));
+  const MIN_TOTAL = 1200; // 20 minutes played before a player appears in the top 10s
+  const TOP = 10;
+
+  function addHonours(cards) {
+    const ok = cards.filter((c) => c.main && c.totalSeconds >= MIN_TOTAL);
+    ok.forEach((c) => {
+      c.overall = {};
+      KEY_STATS.forEach((s) => {
+        const sum = c.heroes.reduce((a, h) => a + (h.sums[s.key] || 0), 0);
+        c.overall[s.key] = (sum * 600) / c.totalSeconds;
+      });
+      c.honours = [];
+    });
+    const tiers = new Map();
+    ok.forEach((c) => {
+      const t = c.player.tier || "";
+      if (!tiers.has(t)) tiers.set(t, []);
+      tiers.get(t).push(c);
+    });
+    tiers.forEach((group, tier) => {
+      KEY_STATS.forEach((s) => {
+        const pool = group.filter((c) => (!s.roles || s.roles.includes(c.player.role)) && (c.overall[s.key] > 0 || s.lower));
+        if (pool.length < MIN_POOL) return;
+        const cut = s.roles ? Math.max(1, Math.floor(pool.length / 4)) : Math.min(TOP, pool.length);
+        const sorted = pool.slice().sort((a, b) => (s.lower ? a.overall[s.key] - b.overall[s.key] : b.overall[s.key] - a.overall[s.key]));
+        sorted.forEach((c, i) => {
+          const rank = 1 + sorted.findIndex((x) => x.overall[s.key] === c.overall[s.key]);
+          if (rank <= cut) c.honours.push({ stat: s, rank, n: pool.length, value: c.overall[s.key], scope: tier });
+        });
+      });
+    });
+    cards.forEach((c) => {
+      c.honours = (c.honours || []).sort((a, b) => a.rank - b.rank || b.stat.weight - a.stat.weight);
+      const top = c.honours[0];
+      c.fx = !top ? "" : top.rank === 1 ? "inferno" : top.rank <= 3 ? "blaze" : "charged";
+    });
+    return cards;
+  }
+
   // --- Formatting -----------------------------------------------------------
   function fmt(stat, v) {
     if (v == null) return "–";
@@ -177,7 +228,7 @@
   };
 
   window.KabaHeroes = {
-    buildCards, roleOf, fmt, unit, duration, monogram, poolName, ICONS, TIERS, STATS,
-    MIN_SECONDS, MIN_POOL, LEGENDARY, EPIC,
+    buildCards: buildAll, roleOf, fmt, unit, duration, monogram, poolName, ICONS, TIERS, STATS,
+    MIN_SECONDS, MIN_POOL, LEGENDARY, EPIC, KEY_STATS, MIN_TOTAL, TOP,
   };
 })();

@@ -13,7 +13,7 @@
     const rows = m.standings.map((r, i) => `
       <tr>
         <td class="rank${i < 3 && r.played ? " top" : ""}">${i + 1}</td>
-        <td class="team-name">${esc(r.team.name)}</td>
+        <td class="team-name">${crest(r.team)}${esc(r.team.name)}</td>
         <td class="num">${r.played}</td>
         <td class="num">${r.wins}</td>
         <td class="num">${r.losses}</td>
@@ -43,7 +43,7 @@
           title="${esc(r.team.name)} on ${esc(mode)}: ${w} won, ${d} drawn, ${l} lost">
           <span class="wdl">${w}-${d}-${l}</span><span class="pct">${pct(rate)} won</span></td>`;
       }).join("");
-      return `<tr><td class="team-name">${esc(r.team.name)}</td>${cells}</tr>`;
+      return `<tr><td class="team-name">${crest(r.team)}${esc(r.team.name)}</td>${cells}</tr>`;
     }).join("");
     return `<div class="table-scroll"><table class="heat">
       <thead><tr><th>Team</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -114,7 +114,10 @@
 
   let chosenTier = null;
 
+  const crest = (t) => (window.KabaCrest ? window.KabaCrest.svg(t, { cls: "lb-crest", uid: "lb" }) : "");
+
   function render(full, root) {
+    if (window.KabaCrest) window.KabaCrest.assign(full.teams);
     const tiers = tiersOf(full);
     if (chosenTier === null || (chosenTier && !tiers.includes(chosenTier))) chosenTier = tiers[0] || "";
     const m = forTier(full, chosenTier);

@@ -26,7 +26,7 @@
     const captainName = t.captain ? esc(t.captain.name) : '<span class="muted">not set</span>';
     const pctDone = n ? Math.round((t.eligibleCount / n) * 100) : 0;
     return `<article class="panel team-card">
-      <div class="team-head"><h2><a href="${teamLink(t)}">${esc(t.name)}</a></h2>${status}</div>
+      <div class="team-head">${window.KabaCrest ? window.KabaCrest.svg(t, { cls: "team-crest", uid: "tc" }) : ""}<h2><a href="${teamLink(t)}">${esc(t.name)}</a>${t.tier ? ` <span class="team-tier">${esc(t.tier)}</span>` : ""}</h2>${status}</div>
       <p class="team-meta">Captain: ${captainName} · ${n} player${n === 1 ? "" : "s"}</p>
       <div class="progress" role="img" aria-label="${t.eligibleCount} of ${n} players eligible"><span style="width:${pctDone}%"></span></div>
       ${n ? `<ul class="roster">${t.members.map((p) => member(p, t)).join("")}</ul>`   : '<p class="empty">No players yet.</p>'}
@@ -35,6 +35,7 @@
   }
 
   function render(m, root) {
+    if (window.KabaCrest) window.KabaCrest.assign(m.teams);
     const full = m.teams.filter((t) => t.fullyEligible).length;
     root.innerHTML = `
       <h1 class="page-title">Teams</h1>

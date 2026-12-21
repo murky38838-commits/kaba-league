@@ -530,6 +530,111 @@ table.heat td.cell.none { color: var(--text-2); }
 .tier-tab:hover { color: var(--text); }
 .tier-tab[aria-pressed="true"] { color: #141a28; background: var(--accent); border-color: var(--accent); }
 .tv-pick-tier { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-2); margin: 18px 0 8px; }
+/* ---- Team select: tier tabs + a crest card per team ---- */
+.ts-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; margin: 0 0 16px; }
+.ts-team {
+  --team: var(--accent); --team2: var(--accent-2);
+  position: relative; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: 14px; text-decoration: none; color: var(--text);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--team) 22%, #121828), #121828 65%);
+  border: 2px solid color-mix(in srgb, var(--team) 25%, transparent);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ts-team:hover { transform: translateY(-3px); border-color: var(--team); }
+.ts-team[aria-current="page"] { border-color: var(--team); box-shadow: 0 0 0 3px color-mix(in srgb, var(--team) 30%, transparent), 0 10px 30px color-mix(in srgb, var(--team) 25%, transparent); }
+.ts-crest { grid-row: 1 / 3; width: 44px; height: auto; display: block; filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--team) 45%, transparent)); }
+.ts-name { font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1.05; font-size: 0.95rem; }
+.ts-rec { color: var(--text-2); font-size: 0.75rem; }
+.ts-row.big { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.ts-row.big .ts-team { grid-template-columns: 1fr; grid-template-rows: auto; justify-items: center; text-align: center; padding: 20px 14px 16px; row-gap: 6px;
+  background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--team) 40%, transparent), transparent 70%), linear-gradient(180deg, #151c2e, #0e1320); }
+.ts-row.big .ts-crest { grid-row: auto; width: 96px; }
+.ts-row.big .ts-name { font-size: 1.15rem; }
+@media (max-width: 700px) {
+  .ts-row:not(.big) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 168px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+  .ts-row:not(.big) .ts-team { scroll-snap-align: start; }
+  .ts-row.big { grid-template-columns: repeat(2, 1fr); }
+  .ts-row.big .ts-crest { width: 72px; }
+}
+
+/* Team colours on the team view */
+.tv { --team: var(--accent); --team2: var(--accent-2); border-color: var(--team); box-shadow: 0 0 0 6px color-mix(in srgb, var(--team) 12%, transparent), 0 30px 80px rgba(0, 0, 0, 0.5); }
+.tv-left { background-image: radial-gradient(120% 50% at 0% 0%, color-mix(in srgb, var(--team) 30%, transparent), transparent 70%); }
+.tv-team { display: flex; gap: 12px; align-items: center; }
+.tv-crest { width: 76px; height: auto; flex: none; filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--team) 55%, transparent)); }
+.tv-team-text { min-width: 0; }
+.tv-team-name { font-size: 1.6rem; }
+.tv-key { color: var(--text-2); font-size: 0.78rem; margin: 10px 2px 0; }
+
+/* ---- Card effects for each tier's top 10 ---- */
+.fx-inferno { --fx1: #8f1cff; --fx2: #e040fb; --fx3: #ffd1ff; }
+.fx-blaze { --fx1: #ff3d00; --fx2: #ffa000; --fx3: #fff3b0; }
+.fx-charged { --fx1: #1ec8ff; --fx2: #6b7bff; --fx3: #e8fcff; }
+.tv-roster { padding-top: 30px; }
+.tv-rc { position: relative; isolation: isolate; }
+.tv-rc .fx { position: absolute; pointer-events: none; z-index: -1; }
+
+/* Fire (inferno and blaze): a gradient that streams upward, torn into flame tongues by an SVG noise filter. */
+.tv-rc.fx-inferno, .tv-rc.fx-blaze { background: linear-gradient(0deg, var(--fx3), var(--fx2) 30%, var(--fx1)); animation: fx-heat 1.6s ease-in-out infinite alternate; }
+.fx-fire {
+  inset: -22px -9px -5px; border-radius: 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--fx3) 70%, transparent) 14px, transparent 22px),
+    radial-gradient(70% 30% at 50% 6%, color-mix(in srgb, var(--fx2) 80%, transparent), transparent 70%),
+    linear-gradient(0deg, var(--fx3) 0%, var(--fx2) 14%, var(--fx1) 45%, color-mix(in srgb, var(--fx1) 60%, transparent) 80%, transparent 100%);
+  background-size: 100% 44px, 100% 100%, 100% 100%;
+  filter: url(#kfx-fire) drop-shadow(0 0 8px var(--fx1));
+  animation: fx-rise 0.9s linear infinite;
+  opacity: 0.95;
+}
+.fx-blaze .fx-fire { inset: -16px -7px -4px; }
+.fx-embers { inset: -30px 0 0; overflow: visible; }
+.fx-embers i {
+  position: absolute; bottom: 10%; left: calc(8% + var(--i) * 13%); width: 4px; height: 4px; border-radius: 50%;
+  background: var(--fx3); box-shadow: 0 0 6px 2px var(--fx2);
+  animation: fx-ember calc(1.6s + var(--i) * 0.23s) linear infinite; animation-delay: calc(var(--i) * -0.41s); opacity: 0;
+}
+.fx-blaze .fx-embers i:nth-child(n+5) { display: none; }
+@keyframes fx-rise { to { background-position: 0 -44px, 0 0, 0 0; } }
+@keyframes fx-ember {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(calc((var(--i) - 3) * 4px), -150px) scale(0.3); opacity: 0; }
+}
+@keyframes fx-heat { from { box-shadow: 0 0 14px color-mix(in srgb, var(--fx1) 60%, transparent); } to { box-shadow: 0 0 26px var(--fx2), 0 0 50px color-mix(in srgb, var(--fx1) 40%, transparent); } }
+
+/* Charged: a jittering electric outline plus a rotating glow. */
+.tv-rc.fx-charged { background: conic-gradient(from var(--fx-angle), var(--fx1), var(--fx3), var(--fx2), var(--fx1) 50%, var(--fx3), var(--fx2), var(--fx1)); animation: fx-spin 3s linear infinite; }
+.fx-arc { inset: -5px; border: 2px solid var(--fx3); border-radius: 14px; filter: url(#kfx-arc) drop-shadow(0 0 3px var(--fx1)) drop-shadow(0 0 8px var(--fx1)); }
+.fx-arc-glow { inset: -2px; border-radius: 12px; box-shadow: 0 0 18px color-mix(in srgb, var(--fx1) 70%, transparent); animation: fx-flicker 2.2s steps(1) infinite; }
+@keyframes fx-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.55; } 49% { opacity: 1; } 73% { opacity: 0.7; } 74% { opacity: 1; } }
+
+/* Badge on the card art, the honours box on the stat card, and small markers. */
+.tv-rc-badge {
+  position: absolute; left: 6px; bottom: 6px; z-index: 3; max-width: calc(100% - 12px); padding: 2px 7px; border-radius: 999px;
+  font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #10131c; background: linear-gradient(90deg, var(--fx3), var(--fx2));
+}
+.tv-rc.fx-inferno .tv-rc-badge { color: #fff; background: linear-gradient(90deg, var(--fx1), var(--fx2)); }
+.tv-rc.fx-inferno[aria-pressed="true"] .tv-rc-sel, .tv-rc.fx-blaze[aria-pressed="true"] .tv-rc-sel { background: var(--fx2); color: #10131c; }
+.tv-rc.fx-charged[aria-pressed="true"] .tv-rc-sel { background: var(--fx1); color: #10131c; }
+.tv-honours { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fx2) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--fx1) 28%, transparent), rgba(0, 0, 0, 0.35) 70%); box-shadow: 0 0 22px color-mix(in srgb, var(--fx1) 25%, transparent); }
+.tv-honours-head { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fx3); }
+.tv-honours ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.tv-honours li { display: grid; grid-template-columns: 36px 1fr; column-gap: 8px; align-items: baseline; }
+.tv-honours b { grid-row: 1 / 3; font-size: 1.35rem; font-style: italic; color: #fff; text-shadow: 0 0 12px var(--fx2); }
+.tv-honours span { font-weight: 800; }
+.tv-honours small { color: var(--text-2); font-size: 0.72rem; }
+.tv-fx-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; font-size: 0.7rem; font-style: normal; vertical-align: 1px;
+  background: color-mix(in srgb, var(--fx1) 35%, #10131c); border: 1px solid var(--fx2); color: var(--fx3); }
+@media (prefers-reduced-motion: reduce) { .fx-embers { display: none; } }
+/* Crests on the Teams and Leaderboards pages */
+.team-head { gap: 10px; }
+.team-crest { width: 40px; height: auto; flex: none; }
+.team-head h2 { flex: 1; min-width: 0; }
+.team-tier { font-size: 0.7rem; font-weight: 800; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; vertical-align: 3px; }
+.lb-crest { width: 22px; height: auto; vertical-align: -6px; margin-right: 8px; }
 /* Teams page: link into the team view */
 .team-card h2 a { color: inherit; text-decoration: none; }
 .team-card h2 a:hover { color: var(--accent-2); }
