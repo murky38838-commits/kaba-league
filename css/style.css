@@ -560,13 +560,13 @@ table.heat td.cell.none { color: var(--text-2); }
 /* ---- Card effects for each tier's top 10 ---- */
 .fx-inferno { --fx1: #8f1cff; --fx2: #e040fb; --fx3: #ffd1ff; }
 .fx-blaze { --fx1: #ff3d00; --fx2: #ffa000; --fx3: #fff3b0; }
-.fx-charged { --fx1: #1ec8ff; --fx2: #6b7bff; --fx3: #e8fcff; }
+.fx-charged { --fx1: #00b83a; --fx2: #39ff14; --fx3: #e6ffb8; }
 .tv-roster { padding-top: 30px; }
 .tv-rc { position: relative; isolation: isolate; }
 .tv-rc .fx { position: absolute; pointer-events: none; z-index: -1; }
 
-/* Fire (inferno and blaze): a gradient that streams upward, torn into flame tongues by an SVG noise filter. */
-.tv-rc.fx-inferno, .tv-rc.fx-blaze { background: linear-gradient(0deg, var(--fx3), var(--fx2) 30%, var(--fx1)); animation: fx-heat 1.6s ease-in-out infinite alternate; }
+/* Fire (taller the better the placing): a gradient that streams upward, torn into flame tongues by an SVG noise filter. */
+.tv-rc.fx-inferno, .tv-rc.fx-blaze, .tv-rc.fx-charged { background: linear-gradient(0deg, var(--fx3), var(--fx2) 30%, var(--fx1)); animation: fx-heat 1.6s ease-in-out infinite alternate; }
 .fx-fire {
   inset: -22px -9px -5px; border-radius: 18px;
   background:
@@ -579,13 +579,14 @@ table.heat td.cell.none { color: var(--text-2); }
   opacity: 0.95;
 }
 .fx-blaze .fx-fire { inset: -16px -7px -4px; }
+.fx-charged .fx-fire { inset: -12px -6px -4px; }
 .fx-embers { inset: -30px 0 0; overflow: visible; }
 .fx-embers i {
   position: absolute; bottom: 10%; left: calc(8% + var(--i) * 13%); width: 4px; height: 4px; border-radius: 50%;
   background: var(--fx3); box-shadow: 0 0 6px 2px var(--fx2);
   animation: fx-ember calc(1.6s + var(--i) * 0.23s) linear infinite; animation-delay: calc(var(--i) * -0.41s); opacity: 0;
 }
-.fx-blaze .fx-embers i:nth-child(n+5) { display: none; }
+.fx-blaze .fx-embers i:nth-child(n+5), .fx-charged .fx-embers i:nth-child(n+4) { display: none; }
 @keyframes fx-rise { to { background-position: 0 -44px, 0 0, 0 0; } }
 @keyframes fx-ember {
   0% { transform: translate(0, 0) scale(1); opacity: 0; }
@@ -594,12 +595,6 @@ table.heat td.cell.none { color: var(--text-2); }
 }
 @keyframes fx-heat { from { box-shadow: 0 0 14px color-mix(in srgb, var(--fx1) 60%, transparent); } to { box-shadow: 0 0 26px var(--fx2), 0 0 50px color-mix(in srgb, var(--fx1) 40%, transparent); } }
 
-/* Charged: a jittering electric outline plus a rotating glow. */
-.tv-rc.fx-charged { background: conic-gradient(from var(--fx-angle), var(--fx1), var(--fx3), var(--fx2), var(--fx1) 50%, var(--fx3), var(--fx2), var(--fx1)); animation: fx-spin 3s linear infinite; }
-.fx-arc { inset: -5px; border: 2px solid var(--fx3); border-radius: 14px; filter: url(#kfx-arc) drop-shadow(0 0 3px var(--fx1)) drop-shadow(0 0 8px var(--fx1)); }
-.fx-arc-glow { inset: -2px; border-radius: 12px; box-shadow: 0 0 18px color-mix(in srgb, var(--fx1) 70%, transparent); animation: fx-flicker 2.2s steps(1) infinite; }
-@keyframes fx-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.55; } 49% { opacity: 1; } 73% { opacity: 0.7; } 74% { opacity: 1; } }
-
 /* Badge on the card art, the honours box on the stat card, and small markers. */
 .tv-rc-badge {
   position: absolute; left: 6px; bottom: 6px; z-index: 3; max-width: calc(100% - 12px); padding: 2px 7px; border-radius: 999px;
@@ -607,8 +602,7 @@ table.heat td.cell.none { color: var(--text-2); }
   color: #10131c; background: linear-gradient(90deg, var(--fx3), var(--fx2));
 }
 .tv-rc.fx-inferno .tv-rc-badge { color: #fff; background: linear-gradient(90deg, var(--fx1), var(--fx2)); }
-.tv-rc.fx-inferno[aria-pressed="true"] .tv-rc-sel, .tv-rc.fx-blaze[aria-pressed="true"] .tv-rc-sel { background: var(--fx2); color: #10131c; }
-.tv-rc.fx-charged[aria-pressed="true"] .tv-rc-sel { background: var(--fx1); color: #10131c; }
+.tv-rc.fx-inferno[aria-pressed="true"] .tv-rc-sel, .tv-rc.fx-blaze[aria-pressed="true"] .tv-rc-sel, .tv-rc.fx-charged[aria-pressed="true"] .tv-rc-sel { background: var(--fx2); color: #10131c; }
 .tv-honours { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fx2) 55%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--fx1) 28%, transparent), rgba(0, 0, 0, 0.35) 70%); box-shadow: 0 0 22px color-mix(in srgb, var(--fx1) 25%, transparent); }
 .tv-honours-head { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fx3); }
@@ -657,10 +651,10 @@ table.heat td.cell.none { color: var(--text-2); }
 .lb-rating b { font-size: 1.35rem; line-height: 1; }
 .lb-rating small { font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-2); }
 /* Same effects as the team view's roster cards */
-.lb-card.fx-inferno, .lb-card.fx-blaze { background: linear-gradient(0deg, var(--fx3), var(--fx2) 30%, var(--fx1)); animation: fx-heat 1.6s ease-in-out infinite alternate; }
-.lb-card.fx-charged { background: conic-gradient(from var(--fx-angle), var(--fx1), var(--fx3), var(--fx2), var(--fx1) 50%, var(--fx3), var(--fx2), var(--fx1)); animation: fx-spin 3s linear infinite; }
+.lb-card.fx-inferno, .lb-card.fx-blaze, .lb-card.fx-charged { background: linear-gradient(0deg, var(--fx3), var(--fx2) 30%, var(--fx1)); animation: fx-heat 1.6s ease-in-out infinite alternate; }
 .lb-card .fx-fire { inset: -26px -10px -6px; border-radius: 20px; }
 .lb-card.fx-blaze .fx-fire { inset: -18px -8px -5px; }
+.lb-card.fx-charged .fx-fire { inset: -14px -7px -5px; }
 /* Full stats pop-up */
 .lb-dialog { padding: 0; border: 2px solid var(--team, var(--accent)); border-radius: 18px; background: #0b0f19; color: var(--text);
   width: min(800px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--team, var(--accent)) 15%, transparent), 0 40px 120px rgba(0, 0, 0, 0.7); }

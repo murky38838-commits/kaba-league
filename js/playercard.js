@@ -14,11 +14,10 @@
   };
   const HEX = '<polygon points="50,3 93,27 93,73 50,97 7,73 7,27"/>';
 
-  // SVG filters for the flame and electric effects, added to the page once.
+  // SVG filter that tears the card effects into flames, added to the page once.
   function addFilters() {
     if (document.getElementById("kfx-defs")) return;
     const anim = (attr, values, dur) => (REDUCED ? "" : `<animate attributeName="${attr}" values="${values}" dur="${dur}" repeatCount="indefinite"/>`);
-    const seeds = Array.from({ length: 12 }, (_, i) => i * 7 + 1).join(";");
     document.body.insertAdjacentHTML("beforeend", `
       <svg id="kfx-defs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
         <filter id="kfx-fire" x="-20%" y="-30%" width="140%" height="150%" color-interpolation-filters="sRGB">
@@ -27,19 +26,12 @@
           </feTurbulence>
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="26" xChannelSelector="R" yChannelSelector="G"/>
         </filter>
-        <filter id="kfx-arc" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="turbulence" baseFrequency="0.06" numOctaves="2" seed="1" result="noise">
-            ${REDUCED ? "" : `<animate attributeName="seed" values="${seeds}" dur="1.2s" calcMode="discrete" repeatCount="indefinite"/>`}
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
       </svg>`);
   }
 
   // The effect layers that sit behind a card with class fx-<name>.
   function fxLayer(fx) {
     if (!fx) return "";
-    if (fx === "charged") return '<span class="fx fx-arc" aria-hidden="true"></span><span class="fx fx-arc-glow" aria-hidden="true"></span>';
     const embers = Array.from({ length: 7 }, (_, i) => `<i style="--i:${i}"></i>`).join("");
     return `<span class="fx fx-fire" aria-hidden="true"></span><span class="fx fx-embers" aria-hidden="true">${embers}</span>`;
   }

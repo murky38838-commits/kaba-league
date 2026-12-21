@@ -154,7 +154,7 @@
   // --- Top 10s ----------------------------------------------------------------
   // Each player's key stats over all their heroes, ranked within their tier.
   // A player in the top 10 of any key stat gets a card effect:
-  //   #1 -> "inferno" (purple flames), #2-3 -> "blaze" (fire), #4-10 -> "charged".
+  //   #1 -> "inferno" (purple flames), #2-3 -> "blaze" (orange), #4-10 -> "charged" (green).
   // Role stats (healing, damage blocked) only compare players of that role, and
   // as that pool is smaller, only its top quarter counts.
   const KEY_STATS = ["eliminations", "final_blows", "hero_damage", "healing", "damage_blocked"]

@@ -2,7 +2,7 @@
 // team's crest, record and best map, its most-played players, a roster strip
 // with each player's most-played hero, and a stat card for the selected player
 // with their hero art behind it. Players in their tier's top 10 for a key stat
-// get an animated card: purple flames for #1, fire for #2-3, electric for #4-10.
+// get an animated card: purple flames for #1, orange for #2-3, neon green for #4-10.
 (function () {
   "use strict";
   const { esc } = window.KabaUI;
