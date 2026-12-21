@@ -12,7 +12,11 @@
     maps: "data/sample/maps.csv",
     mvp_votes: "data/sample/mvp_votes.csv",
     player_stats: "data/sample/player_stats.csv",
+    fixtures: "data/sample/fixtures.csv",
   };
+
+  // Newer tabs: if one isn't published yet, the site carries on without it.
+  const OPTIONAL = ["player_stats", "fixtures"];
 
   // Overwatch game-mode types (keep in step with MAP_MODES in league/schema.py).
   const MODES = ["Control", "Escort", "Hybrid", "Push", "Flashpoint", "Clash"];
@@ -120,7 +124,7 @@
           name: p.discord_name || "(unknown)",
           battletag: p.battletag || "",
           role: p.role || "",
-          tier: p.tier || "",
+          tier: p.tier || (teamById.get(p.team_id) || {}).tier || "",
           teamId: p.team_id || "",
           team,
           registeredAt: parseDate(p.registered_at),
@@ -142,7 +146,8 @@
     players.sort((a, b) => a.name.localeCompare(b.name));
 
     const league = buildLeague(raw, teams, teamById, players);
-    return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample, playerStats: raw.player_stats || [] }, league);
+    return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample, playerStats: raw.player_stats || [],
+      fixtures: buildFixtures(raw.fixtures || [], teamById, sample) }, league);
   }
 
   // Matches, per-map results and MVP votes -> standings (mirrors league/leaderboard.py).
@@ -221,6 +226,27 @@
     return { matches, standings, mvps, modes: MODES };
   }
 
+  // Upcoming matches, soonest first; ones without a time come last. Only tidied
+  // rows count (Murky turns typed dates into UTC), so nothing shows a wrong time.
+  function buildFixtures(rows, teamById, sample) {
+    const start = (v) => (/^\d{4}-\d\d-\d\dT[\d:]+Z$/.test(v || "") ? parseDate(v) : null);
+    const list = rows
+      .filter((f) => f.fixture_id && teamById.has(f.team1_id) && teamById.has(f.team2_id))
+      .map((f) => {
+        const status = (f.status || "scheduled").toLowerCase();
+        const team1 = teamById.get(f.team1_id);
+        return { id: f.fixture_id, week: f.week || "", team1, team2: teamById.get(f.team2_id), tier: team1.tier,
+          start: start(f.starts_at), status, open: status === "scheduled", matchId: f.match_id || "", note: f.note || "" };
+      });
+    const times = list.filter((f) => f.start).map((f) => +f.start);
+    if (sample && times.length) {
+      // Keep the demo current: its first match is always about a day away (league/demo.py does the same).
+      const days = Math.ceil((Date.now() + 12 * 3600e3 - Math.min(...times)) / 86400e3);
+      list.forEach((f) => { if (f.start) f.start = new Date(+f.start + days * 86400e3); });
+    }
+    return list.sort((a, b) => (a.start || Infinity) - (b.start || Infinity));
+  }
+
   // Demo or real league: ?demo or ?real in the address, else defaultView in config.js.
   // MODE is what links must carry to stay in the current one ("" when it's the default).
   const query = new URLSearchParams(location.search);
@@ -235,7 +261,9 @@
     const sample = names.every((n) => !cfg[n]) || DEMO;
     const results = await Promise.all(names.map((n) => {
       const url = sample ? SAMPLE[n] : cfg[n];
-      return url ? fetchCSV(n, url) : Promise.resolve([]);
+      if (!url) return [];
+      const rows = fetchCSV(n, url);
+      return !sample && OPTIONAL.includes(n) ? rows.catch((e) => { console.warn(e.message); return []; }) : rows;
     }));
     const raw = Object.fromEntries(names.map((n, i) => [n, results[i]]));
     return build(raw, sample);

@@ -11,6 +11,7 @@
     ["dashboard", "index.html", "Dashboard", "Home"],
     ["players", "players.html", "Players", "Players"],
     ["teams", "teams.html", "Teams", "Teams"],
+    ["fixtures", "fixtures.html", "Fixtures", "Fixtures"],
     ["leaderboards", "leaderboards.html", "Leaderboards", "Ranks"],
     ["prerequisites", "prerequisites.html", "Prerequisites", "Prereqs"],
   ];

@@ -91,7 +91,7 @@
   }
 
   // --- Left column --------------------------------------------------------------
-  function teamHeader(team, standing, place, form) {
+  function teamHeader(team, standing, place, form, next) {
     const record = standing && standing.played ? `${standing.wins}W ${standing.losses}L` : "No matches yet";
     const dots = form.map((f) => `<span class="tv-dot ${f.won ? "win" : "loss"}" title="${f.won ? "Won" : "Lost"} vs ${esc(f.vs)}">${f.won ? "✓" : "✕"}</span>`).join("");
     return `
@@ -101,6 +101,7 @@
           <div class="tv-kicker">${team.tier ? esc(team.tier) : "Team"}${place ? ` · #${place}` : ""}</div>
           <h1 class="tv-team-name">${esc(team.name)}</h1>
           <div class="tv-team-meta">${record}${team.captain ? ` · Captain ${esc(team.captain.name)}` : ""}</div>
+          ${next ? `<a class="tv-next" href="fixtures.html?team=${encodeURIComponent(team.id)}${MODE ? `&${MODE}` : ""}">Next: <b>${esc((next.team1.id === team.id ? next.team2 : next.team1).name)}</b>, ${esc(next.start.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }))} ${esc(next.start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}</a>` : ""}
           ${dots ? `<div class="tv-form"><span class="tv-form-label">Last ${form.length}</span>${dots}</div>` : ""}
         </div>
       </header>`;
@@ -186,7 +187,8 @@
         <section class="tv" data-show="roster" aria-label="${esc(team.name)}" style="--team:${main};--team2:${accent}">
           <div class="tv-stage" id="tv-stage"></div>
           <div class="tv-left">
-            ${teamHeader(team, standing, standing && standing.played ? standingIdx + 1 : 0, form)}
+            ${teamHeader(team, standing, standing && standing.played ? standingIdx + 1 : 0, form,
+              model.fixtures.find((f) => f.open && f.start && +f.start > Date.now() && (f.team1.id === team.id || f.team2.id === team.id)))}
             ${mapTile(bestMode(standing))}
             <h2 class="tv-h">Most played</h2>
             <div class="seg tv-tabs" role="group" aria-label="Show">
