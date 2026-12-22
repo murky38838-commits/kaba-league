@@ -36,7 +36,8 @@
         </button>
         <div class="ra-body">
           ${a.about ? `<p>${esc(a.about)}</p>` : ""}
-          ${a.availability ? `<p class="ra-when"><span class="sr-only">Available: </span>${esc(a.availability)}</p>` : ""}
+          ${a.rank || K.ROLE_NAMES[a.second] ? `<p class="ra-tags">${[a.rank, K.ROLE_NAMES[a.second] && `Also plays ${K.ROLE_NAMES[a.second].toLowerCase()}`].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</p>` : ""}
+          ${a.when ? `<p class="ra-when"><span class="sr-only">Available: </span>${esc(a.when)}</p>` : ""}
           ${c.overall ? `<ul class="ra-stats">${stats.join("")}</ul>` : `<p class="ra-none">${c.main ? "Not enough match time for stats yet." : "No match stats yet."}</p>`}
           <a class="btn btn-ghost" href="https://discord.com/users/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Message on Discord</a>
         </div>
@@ -59,7 +60,7 @@
 
     function draw() {
       if (!tiers.includes(show.tier)) show.tier = "";
-      const list = m.freeAgents.filter((a) => (!show.role || a.player.role === show.role) && (!show.tier || a.player.tier === show.tier));
+      const list = m.freeAgents.filter((a) => (!show.role || a.player.role === show.role || a.second === show.role) && (!show.tier || a.player.tier === show.tier));
       const tab = (attr, value, label, on) => `<button type="button" class="tier-tab" data-${attr}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
       root.innerHTML = `
         <h1 class="page-title">Recruitment</h1>
@@ -69,7 +70,7 @@
         ${list.length ? `<ul class="ra-grid">${list.map((a) => { const c = byId.get(a.player.id); return card(a, c, rate(c)); }).join("")}</ul>`
           : `<section class="panel"><p class="empty">${m.freeAgents.length ? "Nobody matches that right now." : "Nobody is looking for a team right now."}</p></section>`}
         <section class="panel ra-join"><h2>Looking for a team?</h2>
-          <p>Use <code>/free-agent</code> in the league's Discord to add yourself here. Your name, role, tier, stats and what you write will be public. Joining a team takes you off the list.</p>
+          <p>Use <code>/free-agent</code> in the league's Discord to add yourself here. Your name, roles, rank, tier, stats and what you write will be public. Captains can invite you to their team, and joining one takes you off the list.</p>
           ${cfg.discordInvite ? `<a class="btn" href="${esc(cfg.discordInvite)}" target="_blank" rel="noopener">Join the Discord</a>` : ""}</section>`;
       root.querySelectorAll("[data-role-pick]").forEach((b) => b.addEventListener("click", () => { show.role = b.dataset.rolePick; draw(); }));
       root.querySelectorAll("[data-tier-pick]").forEach((b) => b.addEventListener("click", () => { show.tier = b.dataset.tierPick; draw(); }));

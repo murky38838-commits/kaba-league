@@ -1,9 +1,9 @@
-player_discord_id,about,availability,listed_at
-300000000000950280,"Main support, happy to shot-call. Looking for a team that reviews its matches.",Weekday evenings,2026-12-10T18:00:00Z
-300000000000958199,Flex tank. Two seasons as a sub and ready for a starting spot.,Any day after 19:00,2026-12-11T18:00:00Z
-300000000000966118,"Flanker who also plays hitscan. Friendly team first, results second.",Weekends,2026-12-12T18:00:00Z
-300000000000974037,New to leagues and keen to learn.,"Mon, Wed and Fri",2026-12-13T18:00:00Z
-300000000000981956,Kiriko and Juno. Calm on comms.,Weekday evenings,2026-12-14T18:00:00Z
-300000000000989875,"Former captain, looking for a serious Tier 2 side.","Tue to Thu, 20:00 onwards",2026-12-15T18:00:00Z
-300000000000997794,Hitscan main with a wide hero pool.,Most evenings,2026-12-16T18:00:00Z
-300000000001005713,First season! Looking for a relaxed team.,Weekends,2026-12-17T18:00:00Z
+player_discord_id,about,availability,listed_at,rank,second_role,days
+300000000000950280,"Main support, happy to shot-call. Looking for a team that reviews its matches.",19:00 onwards,2026-12-10T18:00:00Z,Master,,Mon Tue Wed Thu Fri
+300000000000958199,Flex tank. Two seasons as a sub and ready for a starting spot.,after 19:00,2026-12-11T18:00:00Z,Diamond,DPS,Mon Tue Wed Thu Fri Sat Sun
+300000000000966118,"Flanker who also plays hitscan. Friendly team first, results second.",afternoons,2026-12-12T18:00:00Z,Diamond,,Sat Sun
+300000000000974037,New to leagues and keen to learn.,evenings,2026-12-13T18:00:00Z,Gold,Support,Mon Wed Fri
+300000000000981956,Kiriko and Juno. Calm on comms.,Weekday evenings,2026-12-14T18:00:00Z,Platinum,,
+300000000000989875,"Former captain, looking for a serious Tier 2 side.",20:00 onwards,2026-12-15T18:00:00Z,Grandmaster,Support,Tue Wed Thu
+300000000000997794,Hitscan main with a wide hero pool.,Most evenings,2026-12-16T18:00:00Z,Master,,
+300000000001005713,First season! Looking for a relaxed team.,any time,2026-12-17T18:00:00Z,,,Sat Sun

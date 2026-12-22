@@ -150,9 +150,16 @@
     return Object.assign({ players, teams, prereqs, loadedAt: new Date(), sample, playerStats: raw.player_stats || [],
       // Joining a team takes someone off the list.
       freeAgents: (raw.free_agents || []).map((a) => ({
-        player: players.find((p) => p.id === a.player_discord_id), about: a.about || "", availability: a.availability || "",
+        player: players.find((p) => p.id === a.player_discord_id), about: a.about || "",
+        when: [daysFree(a.days || ""), a.availability].filter(Boolean).join(", "), rank: a.rank || "", second: a.second_role || "",
       })).filter((a) => a.player && !a.player.teamId),
       fixtures: buildFixtures(raw.fixtures || [], teamById, sample) }, league);
+  }
+
+  // "Mon Tue Wed Thu Fri" -> "Weekdays" (mirrors FreeAgent.when in league/games.py).
+  function daysFree(text) {
+    const picked = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].filter((d) => text.split(/\s+/).includes(d)).join(" ");
+    return { "Mon Tue Wed Thu Fri Sat Sun": "Any day", "Mon Tue Wed Thu Fri": "Weekdays", "Sat Sun": "Weekends" }[picked] || picked;
   }
 
   // Matches, per-map results and MVP votes -> standings (mirrors league/leaderboard.py).
