@@ -29,16 +29,16 @@ discord_id,discord_name,battletag,team_id,role,registered_at,eligible,tier
 300000000000213813,embertrel,embertrel#1999,payload-pals,DPS,2026-11-07T18:00:00Z,FALSE,Tier 2
 300000000000221732,embertide,embertide#2036,payload-pals,DPS,2026-11-03T19:00:00Z,FALSE,Tier 2
 300000000000229651,Larkfron,Larkfron#2073,payload-pals,Support,2026-11-04T18:00:00Z,FALSE,Tier 2
-300000000000237570,Marpop,Marpop#2110,payload-pals,Support,2026-11-14T18:00:00Z,TRUE,Tier 2
+300000000000237570,Marpop,Marpop#2110,payload-pals,Support,2026-11-14T18:00:00Z,FALSE,Tier 2
 300000000000245489,Vexbit,Vexbit#2147,payload-pals,Support,2026-11-08T23:00:00Z,TRUE,Tier 2
 300000000000253408,valea,valea#2184,iron-lanterns,Tank,2026-11-20T18:00:00Z,TRUE,Tier 2
-300000000000261327,ortide,ortide#2221,iron-lanterns,Tank,2026-11-15T21:00:00Z,TRUE,Tier 2
+300000000000261327,ortide,ortide#2221,iron-lanterns,Tank,2026-11-15T21:00:00Z,FALSE,Tier 2
 300000000000269246,mossrow,mossrow#2258,iron-lanterns,DPS,2026-11-11T20:00:00Z,TRUE,Tier 2
 300000000000277165,wispbalt,wispbalt#2295,iron-lanterns,DPS,2026-11-18T20:00:00Z,TRUE,Tier 2
 300000000000285084,runener,runener#2332,iron-lanterns,DPS,2026-11-15T19:00:00Z,TRUE,Tier 2
 300000000000293003,Tumrow,Tumrow#2369,iron-lanterns,Support,2026-11-09T19:00:00Z,TRUE,Tier 2
 300000000000300922,Mossy,Mossy#2406,iron-lanterns,Support,2026-11-17T19:00:00Z,TRUE,Tier 2
-300000000000308841,drifta27,drifta27#2443,iron-lanterns,Support,2026-11-12T18:00:00Z,TRUE,Tier 2
+300000000000308841,drifta27,drifta27#2443,iron-lanterns,Support,2026-11-12T18:00:00Z,FALSE,Tier 2
 300000000000316760,larktrel,larktrel#2480,static-foxes,Tank,2026-11-04T23:00:00Z,TRUE,Tier 3
 300000000000324679,Kipbles,Kipbles#2517,static-foxes,Tank,2026-11-21T19:00:00Z,TRUE,Tier 3
 300000000000332598,"the ""tank""",thetank#2554,static-foxes,DPS,2026-11-14T18:00:00Z,TRUE,Tier 3
@@ -57,7 +57,7 @@ discord_id,discord_name,battletag,team_id,role,registered_at,eligible,tier
 300000000000435545,quietbles,quietbles#3035,cobalt-crows,Support,2026-11-13T19:00:00Z,TRUE,Tier 3
 300000000000443464,Lupop,Lupop#3072,hollow-peaks,Tank,2026-11-18T23:00:00Z,TRUE,Tier 3
 300000000000451383,cobles,cobles#3109,hollow-peaks,Tank,2026-11-06T22:00:00Z,TRUE,Tier 3
-300000000000459302,ivyvoid,ivyvoid#3146,hollow-peaks,DPS,2026-11-10T22:00:00Z,TRUE,Tier 3
+300000000000459302,ivyvoid,ivyvoid#3146,hollow-peaks,DPS,2026-11-10T22:00:00Z,FALSE,Tier 3
 300000000000467221,mintrow,mintrow#3183,hollow-peaks,DPS,2026-11-19T20:00:00Z,TRUE,Tier 3
 300000000000475140,junimen76,junimen76#3220,hollow-peaks,DPS,2026-11-05T18:00:00Z,TRUE,Tier 3
 300000000000483059,Quillner,Quillner#3257,hollow-peaks,Support,2026-11-21T22:00:00Z,TRUE,Tier 3
@@ -96,10 +96,10 @@ discord_id,discord_name,battletag,team_id,role,registered_at,eligible,tier
 300000000000744386,Ashbalt,Ashbalt#4478,lucky-sevens,Support,2026-11-10T19:00:00Z,TRUE,Tier 4
 300000000000752305,Soltide,Soltide#4515,lucky-sevens,Support,2026-11-16T21:00:00Z,TRUE,Tier 4
 300000000000760224,vexble,vexble#4552,paper-tigers,Tank,2026-11-19T21:00:00Z,TRUE,Tier 4
-300000000000768143,Novaner,Novaner#4589,paper-tigers,Tank,2026-11-20T18:00:00Z,TRUE,Tier 4
+300000000000768143,Novaner,Novaner#4589,paper-tigers,Tank,2026-11-20T18:00:00Z,FALSE,Tier 4
 300000000000776062,Marvoid,Marvoid#4626,paper-tigers,DPS,2026-11-11T18:00:00Z,TRUE,Tier 4
 300000000000783981,quietper,quietper#4663,paper-tigers,DPS,2026-11-10T20:00:00Z,TRUE,Tier 4
-300000000000791900,Emberdash,Emberdash#4700,paper-tigers,DPS,2026-11-11T23:00:00Z,TRUE,Tier 4
+300000000000791900,Emberdash,Emberdash#4700,paper-tigers,DPS,2026-11-11T23:00:00Z,FALSE,Tier 4
 300000000000799819,bramy,bramy#4737,paper-tigers,Support,2026-11-02T19:00:00Z,TRUE,Tier 4
 300000000000807738,vexwood,vexwood#4774,paper-tigers,Support,2026-11-20T23:00:00Z,TRUE,Tier 4
 300000000000815657,Umberwood,Umberwood#4811,paper-tigers,Support,2026-11-21T18:00:00Z,TRUE,Tier 4
@@ -120,10 +120,10 @@ discord_id,discord_name,battletag,team_id,role,registered_at,eligible,tier
 300000000000934442,glimwood49,glimwood49#5366,quiet-engines,Support,2026-11-09T18:00:00Z,TRUE,Tier 4
 300000000000942361,Lubles,Lubles#5403,quiet-engines,Support,2026-11-03T22:00:00Z,FALSE,Tier 4
 300000000000950280,Tamsin,Tamsin#7000,,Support,2026-11-10T18:00:00Z,TRUE,Tier 2
-300000000000958199,brokkr,brokkr#7031,,Tank,2026-11-10T18:00:00Z,TRUE,Tier 3
+300000000000958199,brokkr,brokkr#7031,,Tank,2026-11-10T18:00:00Z,FALSE,Tier 3
 300000000000966118,Isolde,Isolde#7062,,DPS,2026-11-10T18:00:00Z,TRUE,Tier 3
-300000000000974037,pogge,pogge#7093,,DPS,2026-11-10T18:00:00Z,TRUE,Tier 4
+300000000000974037,pogge,pogge#7093,,DPS,2026-11-10T18:00:00Z,FALSE,Tier 4
 300000000000981956,Caspian,Caspian#7124,,Support,2026-11-10T18:00:00Z,TRUE,Tier 4
 300000000000989875,Yarrow,Yarrow#7155,,Tank,2026-11-10T18:00:00Z,TRUE,Tier 2
 300000000000997794,dunlin,dunlin#7186,,DPS,2026-11-10T18:00:00Z,TRUE,Tier 2
-300000000001005713,Pim,Pim#7217,,Support,2026-11-10T18:00:00Z,TRUE,Tier 4
+300000000001005713,Pim,Pim#7217,,Support,2026-11-10T18:00:00Z,FALSE,Tier 4

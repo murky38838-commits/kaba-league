@@ -1,4 +1,5 @@
-prereq_id,name,description,how_to_complete,required,active
-discord,Joined the Discord,Member of the Kaba League Discord server.,Join via the invite link in #welcome.,TRUE,TRUE
-level25,Account level 25+,Overwatch account is level 25 or higher.,Send a screenshot of your profile to an admin.,TRUE,TRUE
-rules,Read the rules,Agreed to the league rules.,"React with ✅ in #rules, then tell an admin.",FALSE,TRUE
+prereq_id,name,description,how_to_complete,required,active,proof
+discord,Joined the Discord,Member of the Kaba League Discord server.,Join via the invite link in #welcome.,TRUE,TRUE,none
+level25,Account level 25+,Overwatch account is level 25 or higher.,Send a screenshot of your Career Profile that shows your name and level.,TRUE,TRUE,picture
+ranks,Season ranks,So you play in the right tier.,Send screenshots of your Career Profile that show your name and this season's rank in each role.,TRUE,TRUE,rank
+rules,Read the rules,Agreed to the league rules.,"React with ✅ in #rules, then tell an admin.",FALSE,TRUE,none
