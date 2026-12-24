@@ -1,14 +1,14 @@
 // Team view. Along the top, pick a tier and then a team by its crest. Below, the
 // team's crest, record and best map, its most-played players, a roster strip
 // with each player's most-played hero, and a stat card for the selected player
-// with their hero art behind it. Players in their tier's top 10 for a key stat
-// get an animated card: purple flames for #1, orange for #2-3, neon green for #4-10.
+// with their hero art behind it. The best three in each role and tier are on
+// fire: purple flames for 1st, orange for 2nd and neon green for 3rd.
 (function () {
   "use strict";
-  const { esc } = window.KabaUI;
+  const { esc, href, nm } = window.KabaUI;
   const H = window.KabaHeroes;
   const C = window.KabaCrest;
-  const { addFilters, fxLayer, FX, HEX, roleIcon, heroArt, fullArt, statCard, REDUCED, openDialog, ratingBlock, isPhone } = window.KabaCard;
+  const { addFilters, fxLayer, FX, HEX, roleIcon, heroOf, heroArt, fullArt, statCard, REDUCED, openDialog, ratingBlock, isPhone } = window.KabaCard;
   const cfg = window.KABA_CONFIG || {};
   const { MODE } = window.Kaba;
   const ROLE_ORDER = { Tank: 0, DPS: 1, Support: 2 };
@@ -38,13 +38,13 @@
 
   // --- Hero graphics ------------------------------------------------------------
   function splash(card) {
-    if (!card || !card.main) {
+    const hero = heroOf(card);
+    if (!hero) {
       return `<div class="tv-splash pop" data-role="${esc(card && card.player.role)}" aria-hidden="true">
         <div class="tv-stripes"></div><div class="tv-word">?</div></div>`;
     }
-    const hero = card.main.hero;
     return `
-      <div class="tv-splash pop" data-role="${esc(card.role)}" aria-hidden="true">
+      <div class="tv-splash pop" data-role="${esc(card.role || card.player.role)}" aria-hidden="true">
         ${heroArt(hero, "tv-img-bg")}
         ${fullArt(hero)}
         <div class="tv-stripes"></div>
@@ -52,7 +52,7 @@
         <div class="tv-emblem">
           <svg class="tv-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/></svg>
           <svg class="tv-hexbig" viewBox="0 0 100 100">${HEX}</svg>
-          <div class="tv-emblem-icon">${roleIcon(card.role)}</div>
+          <div class="tv-emblem-icon">${roleIcon(card.role || card.player.role)}</div>
           <div class="tv-emblem-name${hero.length > 9 ? " long" : ""}">${esc(hero)}</div>
           ${heroArt(hero, "tv-img-hex")}
           <div class="tv-plate">${esc(hero)}</div>
@@ -92,6 +92,7 @@
 
   // --- Left column --------------------------------------------------------------
   function teamHeader(team, standing, place, form, next) {
+    const n = team.members.length;
     const record = standing && standing.played ? `${standing.wins}W ${standing.losses}L` : "No matches yet";
     const dots = form.map((f) => `<span class="tv-dot ${f.won ? "win" : "loss"}" title="${f.won ? "Won" : "Lost"} vs ${esc(f.vs)}">${f.won ? "✓" : "✕"}</span>`).join("");
     return `
@@ -101,7 +102,8 @@
           <div class="tv-kicker">${team.tier ? esc(team.tier) : "Team"}${place ? ` · #${place}` : ""}</div>
           <h1 class="tv-team-name">${esc(team.name)}</h1>
           <div class="tv-team-meta">${record}${team.captain ? ` · Captain ${esc(team.captain.name)}` : ""}</div>
-          ${next ? `<a class="tv-next" href="fixtures.html?team=${encodeURIComponent(team.id)}${MODE ? `&${MODE}` : ""}">Next: <b>${esc((next.team1.id === team.id ? next.team2 : next.team1).name)}</b>, ${esc(next.start.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }))} ${esc(next.start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}</a>` : ""}
+          ${n ? `<a class="tv-next" href="${href("players.html", { team: team.id })}">${team.eligibleCount} of ${n} can play</a>` : ""}
+          ${next ? `<a class="tv-next" href="${href("fixtures.html", { team: team.id })}">Next: <b>${esc((next.team1.id === team.id ? next.team2 : next.team1).name)}</b>, ${esc(next.start.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }))} ${esc(next.start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}</a>` : ""}
           ${dots ? `<div class="tv-form"><span class="tv-form-label">Last ${form.length}</span>${dots}</div>` : ""}
         </div>
       </header>`;
@@ -131,35 +133,29 @@
     return `<ol class="tv-most">${top.map((c) => `
       <li><button type="button" class="tv-most-row" data-player="${esc(c.player.id)}" data-role="${esc(c.role)}" aria-pressed="${c.player.id === selectedId}">
         <span class="tv-mini-hex"><svg viewBox="0 0 100 100">${HEX}</svg><i>${roleIcon(c.role)}</i>${heroArt(c.main.hero, "tv-img-mini")}</span>
-        <span class="tv-most-who"><span class="tv-most-name">${esc(c.player.name)}${c.fx ? ` <span class="tv-fx-dot fx-${c.fx}" title="${FX[c.fx].text}">${FX[c.fx].icon}</span>` : ""}</span>
+        <span class="tv-most-who"><span class="tv-most-name name">${nm(c.player.name)}${c.fx ? ` <span class="tv-fx-dot fx-${c.fx}" title="${FX[c.fx].place} in their role and tier">${FX[c.fx].icon}</span>` : ""}</span>
           <span class="tv-most-hero">${esc(c.main.hero)} · ${H.duration(c.totalSeconds)} total</span>
           <span class="tv-most-bar"><span style="width:${Math.round((c.totalSeconds / most) * 100)}%"></span></span></span>
       </button></li>`).join("")}</ol>`;
   }
 
   // --- Roster strip ---------------------------------------------------------------
-  function honourText(h) {
-    return `#${h.rank} ${h.stat.label}`;
-  }
-
   function rosterCard(c, selectedId, captainId) {
     const role = c.role || c.player.role;
-    const hero = c.main ? c.main.hero : "No stats";
-    const sel = c.player.id === selectedId;
-    const top = c.honours && c.honours[0];
+    const hero = heroOf(c), sel = c.player.id === selectedId, fire = FX[c.fx];
     return `
       <button type="button" class="tv-rc${c.fx ? ` fx-${c.fx}` : ""}" data-player="${esc(c.player.id)}" data-role="${esc(role)}" aria-pressed="${sel}"
-        aria-label="${esc(c.player.name)}, ${esc(hero)}${top ? `, ${honourText(top)} in ${esc(top.scope || "the league")}` : ""}">
+        aria-label="${esc(c.player.name)}, ${esc(hero || "no stats yet")}${fire ? `, ${fire.place} in their role and tier` : ""}">
         ${fxLayer(c.fx)}
         <span class="tv-rc-inner">
           <span class="tv-rc-art">
             <span class="tv-rc-icon">${roleIcon(role)}</span>
             <span class="tv-rc-big">${roleIcon(role)}</span>
-            ${c.main ? heroArt(c.main.hero, "tv-img-rc") : ""}
-            ${top ? `<span class="tv-rc-badge">${FX[c.fx].icon} ${esc(honourText(top))}</span>` : ""}
+            ${hero ? heroArt(hero, "tv-img-rc") : ""}
+            ${fire ? `<span class="tv-rc-badge"><span aria-hidden="true">${fire.icon}</span> ${fire.place}</span>` : ""}
           </span>
-          <span class="tv-rc-hero">${esc(hero)}</span>
-          <span class="tv-rc-name">${esc(c.player.name)}${c.player.id === captainId ? ' <span class="tv-c" title="Captain">C</span>' : ""}</span>
+          <span class="tv-rc-name name" data-fit="16">${nm(c.player.name)}</span>
+          <span class="tv-rc-hero">${esc(hero || "No stats yet")}${c.player.id === captainId ? ' <span class="tv-c" title="Captain">C</span>' : ""}</span>
           <span class="tv-rc-sel">${sel ? "Selected" : ""}</span>
         </span>
       </button>`;
@@ -201,15 +197,14 @@
           <div class="tv-roster" id="tv-roster" aria-label="Roster"></div>
         </section>
         ${cards.length ? "" : '<p class="empty">This team has no players yet.</p>'}
-        <p class="tv-key"><span class="tv-fx-dot fx-inferno">♛</span> #1 in tier · <span class="tv-fx-dot fx-blaze">🔥</span> top 3 · <span class="tv-fx-dot fx-charged">⚡</span> top 10,
-          for eliminations, final blows, hero damage, healing (supports) or damage blocked (tanks), per 10 minutes, after ${H.MIN_TOTAL / 60} minutes played.</p>`,
+        <p class="tv-key">On fire: the best rated in their role and tier. <span class="tv-fx-dot fx-inferno">♛</span> 1st · <span class="tv-fx-dot fx-blaze">🔥</span> 2nd · <span class="tv-fx-dot fx-charged">⚡</span> 3rd.
+          Players are rated after ${H.MIN_TOTAL / 60} minutes played.</p>`,
     };
   }
 
   // --- Page -------------------------------------------------------------------------
   function render(model, el) {
     addFilters();
-    document.body.classList.add("wide");
     C.assign(model.teams);
     const all = new Map(H.buildCards(model).map((c) => [c.player.id, c]));
     const tiers = [...new Set(model.teams.map((t) => t.tier || ""))].sort(tierSort);

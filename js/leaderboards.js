@@ -1,60 +1,60 @@
-// Leaderboards: team standings, map record by game mode, MVP votes, recent matches.
+// Leaderboards: top players, team standings, MVP votes, recent matches, and
+// each team's map record by game mode.
 (function () {
   "use strict";
-  const { esc } = window.KabaUI;
+  const { esc, nm } = window.KabaUI;
+  const P = window.KabaParts;
+  const C = window.KabaCrest;
+  const K = window.KabaCard;
+  const H = window.KabaHeroes;
 
   const pct = (x) => `${Math.round(x * 100)}%`;
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
-  const { MODE } = window.Kaba;
-  const teamHref = (t, pid) => `team.html?team=${encodeURIComponent(t.id)}${pid ? `&player=${encodeURIComponent(pid)}` : ""}${MODE ? `&${MODE}` : ""}`;
-  const teamCell = (t) => `<a class="lb-team" href="${teamHref(t)}">${crest(t)}<span>${esc(t.name)}</span></a>`;
-  const day = (d) => (d ? d.toLocaleDateString([], { day: "numeric", month: "short" }) : "");
 
   function standingsTable(m) {
     if (!m.standings.length) return '<p class="empty">No teams yet.</p>';
-    if (!m.matches.length) return '<p class="empty">No matches have been reported yet.</p>';
-    const rows = m.standings.map((r, i) => `
-      <tr>
-        <td class="rank${i < 3 && r.played ? " top" : ""}">${i + 1}</td>
-        <td class="team-name">${teamCell(r.team)}</td>
-        <td class="num pc">${r.played}</td>
-        <td class="num">${r.wins}</td>
-        <td class="num">${r.losses}</td>
-        <td class="num">${r.played ? pct(r.winPct) : "–"}<span class="winbar" aria-hidden="true"><span style="width:${Math.round(r.winPct * 100)}%"></span></span></td>
-        <td class="num pc">${r.mapWins}-${r.mapDraws}-${r.mapLosses}</td>
-        <td class="num ${r.mapDiff > 0 ? "diff-pos" : r.mapDiff < 0 ? "diff-neg" : ""}">${signed(r.mapDiff)}</td>
-      </tr>`).join("");
+    const rows = m.standings.map((r, i) => { const n = (x) => (r.played ? x : "–"); return `
+      <tr ${P.tint(r.team)}>
+        <td class="rank${!i && r.played ? " top" : ""}">${n(i + 1)}</td>
+        <td class="team-name">${P.teamLink(r.team)}</td>
+        <td class="num pc">${n(r.played)}</td>
+        <td class="num">${n(r.wins)}</td>
+        <td class="num">${n(r.losses)}</td>
+        <td class="num">${n(pct(r.winPct))}</td>
+        <td class="num pc">${n(`${r.mapWins}-${r.mapDraws}-${r.mapLosses}`)}</td>
+        <td class="num ${r.mapDiff > 0 ? "diff-pos" : r.mapDiff < 0 ? "diff-neg" : ""}">${n(signed(r.mapDiff))}</td>
+        <td class="form pc">${P.dots(m, r.team)}</td>
+      </tr>`; }).join("");
     return `<div class="table-scroll"><table class="standings">
-      <thead><tr><th>#</th><th>Team</th><th class="num pc" title="Matches played">P</th><th class="num">W</th><th class="num">L</th>
-        <th class="num">Win %</th><th class="num pc" title="Map wins, draws, losses">Maps W-D-L</th><th class="num" title="Map wins minus map losses">Diff</th></tr></thead>
+      <thead><tr><th><span class="sr-only">Place</span></th><th>Team</th><th class="num pc"><abbr title="Matches played">P</abbr></th><th class="num"><abbr title="Won">W</abbr></th><th class="num"><abbr title="Lost">L</abbr></th>
+        <th class="num">Win %</th><th class="num pc" title="Maps won, drawn, lost">Maps W-D-L</th><th class="num" title="Maps won minus maps lost">Diff</th><th class="form pc">Last five</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-      <p class="sub" style="margin:10px 0 0">Ranked by match wins, then win %, then map difference. Matches are always a win or loss; single maps can be drawn.</p>`;
+      <p class="sub after">${m.matches.length ? "Ranked by matches won, then win %, then map difference. Every match has a winner, but a single map can be drawn." : "This fills in as soon as the first results are in."}</p>`;
   }
 
   function modeTable(m) {
     const teams = m.standings.filter((r) => r.played);
     if (!teams.length) return '<p class="empty">No maps played yet.</p>';
+    const shade = (rate) => `background:rgba(36,104,194,${(0.10 + 0.85 * rate).toFixed(2)})`; // dark enough at 100% for white writing
     const head = m.modes.map((mode) => `<th class="mode">${esc(mode)}</th>`).join("");
     const rows = teams.map((r) => {
       const cells = m.modes.map((mode) => {
         const [w, d, l] = r.byMode[mode] || [0, 0, 0];
         const n = w + d + l;
         if (!n) return '<td class="cell none" aria-label="No maps">–</td>';
-        const rate = w / n;
-        const alpha = (0.10 + 0.85 * rate).toFixed(2);
-        return `<td class="cell" style="background:rgba(51,140,237,${alpha})"
+        return `<td class="cell" style="${shade(w / n)}"
           title="${esc(r.team.name)} on ${esc(mode)}: ${w} won, ${d} drawn, ${l} lost">
-          <span class="wdl">${w}-${d}-${l}</span><span class="pct">${pct(rate)} won</span></td>`;
+          <span class="wdl">${w}-${d}-${l}</span><span class="pct">${pct(w / n)} won</span></td>`;
       }).join("");
-      return `<tr><td class="team-name">${teamCell(r.team)}</td>${cells}</tr>`;
+      return `<tr><td class="team-name">${P.teamLink(r.team)}</td>${cells}</tr>`;
     }).join("");
     // Phones get one block per team instead of a table that scrolls sideways.
     const blocks = teams.map((r) => `
-      <div class="mode-team">${teamCell(r.team)}
+      <div class="mode-team">${P.teamLink(r.team)}
         <div class="mode-cells">${m.modes.map((mode) => {
           const [w, d, l] = r.byMode[mode] || [0, 0, 0];
           const n = w + d + l;
-          return `<div class="mode-cell"${n ? ` style="background:rgba(51,140,237,${(0.10 + 0.85 * (w / n)).toFixed(2)})"` : ""}>
+          return `<div class="mode-cell"${n ? ` style="${shade(w / n)}"` : ""}>
             <small>${esc(mode)}</small><b>${n ? pct(w / n) : "–"}</b><small>${n ? `${w}-${d}-${l}` : "no maps"}</small></div>`;
         }).join("")}</div></div>`).join("");
     return `<div class="phone">${blocks}</div><div class="table-scroll pc"><table class="heat">
@@ -65,56 +65,37 @@
   function mvpList(m) {
     if (!m.mvps.length) return '<p class="empty">No MVP votes yet.</p>';
     const top = m.mvps.slice(0, 10);
-    const max = top[0].votes;
-    const row = (r, i) => `
-      <li>
-        <div class="who"><span class="rank${i < 3 ? " top" : ""}">${i + 1}.</span>
-          <button type="button" class="lb-link" data-mvp="${esc(r.player.id)}">${esc(r.player.name)}</button>
-          <span class="role">${r.player.team ? esc(r.player.team.name) : "No team"}${r.player.role ? ` · ${esc(r.player.role)}` : ""}</span>
-        </div>
-        <div class="votes">${r.votes}<span class="winbar" aria-hidden="true"><span style="width:${Math.round((r.votes / max) * 100)}%;background:var(--series-1)"></span></span></div>
-      </li>`;
-    const rows = top.map(row);
+    const rows = top.map((r) => {
+      const p = r.player, at = P.place(m.mvps, r, (x) => x.votes);
+      return `
+      <li><span class="medal m${at}">${at}</span>
+        <span class="who"><button type="button" class="lb-link name" data-mvp="${esc(p.id)}">${nm(p.name)}</button>
+          <small>${esc([p.team ? p.team.name : "No team", K.ROLE_NAMES[p.role] || p.role].filter(Boolean).join(" · "))}</small></span>
+        <span class="votes">${r.votes}<span class="winbar" aria-hidden="true"><span style="width:${Math.round((r.votes / top[0].votes) * 100)}%"></span></span></span></li>`;
+    });
     return `<ol class="mvp-list">${rows.slice(0, 5).join("")}</ol>
       ${rows.length > 5 ? `<details class="more"><summary>Show ${rows.length - 5} more</summary><ol class="mvp-list">${rows.slice(5).join("")}</ol></details>` : ""}
-      <p class="sub" style="margin:10px 0 0">After each match, each captain votes for one player on the other team.</p>`;
+      <p class="sub after">After each match, each captain votes for one player on the other team.</p>`;
+  }
+
+  // Which team took each map
+  function mapsOf(x) {
+    if (!x.maps.length) return "";
+    return `<span class="maps">${x.maps.map((mp) => {
+      const won = mp.winnerId === x.team1.id ? x.team1 : mp.winnerId === x.team2.id ? x.team2 : null;
+      return `<span title="${esc(mp.mode)}: ${won ? `${esc(won.name)} won` : "a draw"}">${won ? `<span aria-hidden="true">${C.svg(won, { cls: "map-crest" })}</span>` : '<i aria-hidden="true">=</i>'}${esc(mp.mode)}<span class="sr-only">: ${won ? `${esc(won.name)} won` : "a draw"}</span></span>`;
+    }).join("")}</span>`;
   }
 
   function recentMatches(m) {
     if (!m.matches.length) return '<p class="empty">No matches yet.</p>';
-    const rows = m.matches.slice(0, 10).map((x) => {
-      const won1 = x.winnerId === x.team1.id;
-      const chips = x.maps.map((mp) => {
-        const who = !mp.winnerId ? "Draw" : mp.winnerId === x.team1.id ? x.team1.name : x.team2.name;
-        return `<span class="chip"><b>${esc(mp.mode)}</b>${esc(who)}</span>`;
-      }).join("") || '<span class="chip">Final score only</span>';
-      const tb = x.tiebreak ? " · won on tiebreak" : "";
-      return `<div class="match">
-        <div class="match-head">
-          <div class="match-teams">
-            <span class="${won1 ? "won" : ""}">${won1 ? "🏆 " : ""}${esc(x.team1.name)}</span>
-            <span class="score">${x.score1}–${x.score2}</span>
-            <span class="${!won1 ? "won" : ""}">${esc(x.team2.name)}${!won1 ? " 🏆" : ""}</span>
-          </div>
-          <div class="match-meta">${esc(x.id)} · ${day(x.playedAt)}${tb}${x.note ? ` · ${esc(x.note)}` : ""}</div>
-        </div>
-        <div class="chips">${chips}</div>
-      </div>`;
-    });
-    return rows.slice(0, 4).join("")
-      + (rows.length > 4 ? `<details class="more"><summary>Show ${rows.length - 4} more</summary>${rows.slice(4).join("")}</details>` : "");
+    const rows = m.matches.slice(0, 20).map((x) => P.result(x, mapsOf(x)));
+    return `<ul class="rows">${rows.slice(0, 5).join("")}</ul>
+      ${rows.length > 5 ? `<details class="more"><summary>Show ${rows.length - 5} more</summary><ul class="rows">${rows.slice(5).join("")}</ul></details>` : ""}`;
   }
 
   function panel(sec, title, sub, body) {
     return `<section class="panel" data-sec="${sec}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${body}</section>`;
-  }
-
-  // Tiers in the order teams are listed (Tier 1 first); "" means no tiers set.
-  function tiersOf(m) {
-    const order = (window.KabaHeroes && window.KabaHeroes.TIERS) || [];
-    const rank = (t) => (order.includes(t) ? order.indexOf(t) : 99);
-    return [...new Set(m.teams.map((t) => t.tier).filter(Boolean))]
-      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true }));
   }
 
   // The league with only one tier's teams, matches and votes.
@@ -129,140 +110,69 @@
     });
   }
 
-  let chosenTier = null;
-
   // --- Top players: splash cards per role, with a pop-up full stats view ---------
-  const ROLES = [["Tank", "Tank"], ["DPS", "Damage"], ["Support", "Support"]];
+  const ROLES = ["Tank", "DPS", "Support"];
   const SHOW = 3; // cards per role
-  let cardCache = null;
   // What phones show: one section, and one role within Top players.
   const SECTIONS = [["players", "Players"], ["standings", "Table"], ["mvp", "MVP"], ["matches", "Matches"], ["maps", "Maps"]];
-  let shownSec = "players";
+  const asked = new URLSearchParams(location.search).get("show");
+  let shownSec = SECTIONS.some(([key]) => key === asked) ? asked : "players";
   let shownRole = "Tank";
-
-  function allCards(full) {
-    if (!cardCache || cardCache.model !== full) {
-      cardCache = { model: full, list: window.KabaHeroes.buildCards(full) };
-      cardCache.byId = new Map(cardCache.list.map((c) => [c.player.id, c]));
-    }
-    return cardCache;
-  }
-
-  function tierOfPlayer(full, p) {
-    if (p.tier) return p.tier;
-    const t = full.teams.find((x) => x.id === p.teamId);
-    return t ? t.tier || "" : "";
-  }
-
-  function splashCard(full, r, place) {
-    const K = window.KabaCard;
-    const c = r.card;
-    const p = c.player;
-    const team = full.teams.find((t) => t.id === p.teamId);
-    const hero = c.main ? c.main.hero : "";
-    const top = c.honours && c.honours[0];
-    return `
-      <button type="button" class="lb-card${c.fx ? ` fx-${c.fx}` : ""}${place === 1 ? " first" : ""}" data-player="${esc(p.id)}" data-role="${esc(p.role)}"
-        aria-haspopup="dialog" aria-label="#${place} ${esc(p.name)}, ${esc(hero)}, rating ${r.rating}. Open full stats">
-        ${K.fxLayer(c.fx)}
-        <span class="lb-card-in">
-          <span class="lb-art" style="--focus:${K.focusOf(hero)}">
-            ${K.fullArt(hero, "lb-art-full") || K.heroArt(hero, "lb-art-portrait")}
-          </span>
-          <span class="lb-place">#${place}</span>
-          ${team ? `<span class="lb-card-crest">${window.KabaCrest ? window.KabaCrest.svg(team, { cls: "lb-card-crest-svg", uid: "lc" }) : ""}</span>` : ""}
-          <span class="lb-card-text">
-            ${top ? `<span class="lb-card-badge">${K.FX[c.fx].icon} #${top.rank} ${esc(top.stat.label)}</span>` : ""}
-            <span class="lb-card-hero">${esc(hero)}</span>
-            <span class="lb-card-name">${esc(p.name)}</span>
-            <span class="lb-card-team">${team ? esc(team.name) : ""}</span>
-          </span>
-          <span class="lb-rating"><b>${r.rating}</b><small>Rating</small></span>
-        </span>
-      </button>`;
-  }
+  let chosenTier = null;
 
   function topPlayers(full, tier) {
-    const { list } = allCards(full);
-    const pool = list.filter((c) => !tier || tierOfPlayer(full, c.player) === tier);
-    const rows = ROLES.map(([role, name]) => {
-      const ranked = window.KabaHeroes.roleLeaders(pool, role).slice(0, SHOW);
+    if (!P.cards(full).list.some((c) => c.overall && (!tier || c.player.tier === tier))) {
+      return '<p class="empty">No player stats yet. Top players show here once match logs have been added.</p>';
+    }
+    const rows = ROLES.map((role) => {
+      const ranked = P.leaders(full, tier, role).slice(0, SHOW);
       return `
         <div class="lb-role" data-role="${role}">
-          <h3 class="lb-role-h"><span class="lb-role-icon">${window.KabaCard.roleIcon(role)}</span>${name}</h3>
-          <div class="lb-cards">${ranked.length ? ranked.map((r, i) => splashCard(full, r, i + 1)).join("")
+          <h3 class="lb-role-h"><span class="lb-role-icon">${K.roleIcon(role)}</span>${K.ROLE_NAMES[role]}</h3>
+          <div class="lb-cards">${ranked.length ? ranked.map((r, i) => P.splash(r, { place: i + 1, first: !i })).join("")
             : '<p class="empty">No ranked players yet.</p>'}</div>
         </div>`;
     }).join("");
-    const any = pool.some((c) => c.overall);
-    if (!any) return '<p class="empty">No player stats yet. Top players appear once match logs are added to the PlayerStats tab.</p>';
     return `
       <div class="seg lb-role-tabs phone" role="group" aria-label="Role">
-        ${ROLES.map(([role, name]) => `<button type="button" data-role-tab="${role}" data-role="${role}" aria-pressed="${role === shownRole}">${name}</button>`).join("")}
+        ${ROLES.map((role) => `<button type="button" data-role-tab="${role}" data-role="${role}" aria-pressed="${role === shownRole}">${K.ROLE_NAMES[role]}</button>`).join("")}
       </div>
       <div class="lb-tops" data-show="${shownRole}">${rows}</div>
-      <p class="sub" style="margin:10px 0 0">Rating is the average ranking${tier ? ` within ${esc(tier)}` : " across the league"} on each role's key stats, per 10 minutes over all heroes, after ${window.KabaHeroes.MIN_TOTAL / 60} minutes played. Tap a card for full stats.</p>`;
+      <p class="sub after">Ratings run from 50 to 100. They compare players in the same role${tier ? ` in ${esc(tier)}` : " across the league"} on that role's key stats, per 10 minutes over all their heroes. You're rated after ${H.MIN_TOTAL / 60} minutes played. Choose a card for full stats.</p>`;
   }
-
-  // The pop-up with a player's full stats; its arrows step through ids.
-  function openPlayer(full, ids, id, opener) {
-    const { list, byId } = allCards(full);
-    const pool = list.filter((c) => !chosenTier || tierOfPlayer(full, c.player) === chosenTier);
-    window.KabaCard.openDialog({
-      ids: ids.filter((x) => byId.has(x)), id, opener,
-      get: (pid) => {
-        const c = byId.get(pid);
-        const team = full.teams.find((t) => t.id === c.player.teamId);
-        const rated = window.KabaHeroes.roleLeaders(pool, c.player.role).find((r) => r.card === c);
-        return {
-          card: c, team, tier: tierOfPlayer(full, c.player),
-          rating: window.KabaCard.ratingBlock(rated, c.player.role, chosenTier),
-          href: team ? teamHref(team, pid) : "",
-        };
-      },
-    });
-  }
-
-  const crest = (t) => (window.KabaCrest ? window.KabaCrest.svg(t, { cls: "lb-crest", uid: "lb" }) : "");
 
   function render(full, root) {
-    if (window.KabaCrest) window.KabaCrest.assign(full.teams);
-    if (window.KabaCard) window.KabaCard.addFilters();
-    document.body.classList.add("wide");
-    const tiers = tiersOf(full);
-    if (chosenTier === null || (chosenTier && !tiers.includes(chosenTier))) chosenTier = tiers[0] || "";
+    C.assign(full.teams);
+    K.addFilters();
+    const tiers = P.tiersOf(full);
+    if (chosenTier === null || (chosenTier && !tiers.includes(chosenTier))) chosenTier = P.startTier(tiers, true);
     const m = forTier(full, chosenTier);
     const maps = m.matches.reduce((n, x) => n + x.maps.length, 0);
-    const picker = tiers.length ? `
-      <div class="tier-tabs" role="group" aria-label="Tier">
-        ${tiers.map((t) => `<button type="button" class="tier-tab" data-tier="${esc(t)}" aria-pressed="${t === chosenTier}">${esc(t)}</button>`).join("")}
-        <button type="button" class="tier-tab" data-tier="" aria-pressed="${chosenTier === ""}">All tiers</button>
-      </div>` : "";
     root.innerHTML = `
       <h1 class="page-title">Leaderboards</h1>
-      ${picker}
-      <p class="page-sub">${chosenTier ? `${esc(chosenTier)}: ` : ""}${m.matches.length} match${m.matches.length === 1 ? "" : "es"} and ${maps} map${maps === 1 ? "" : "s"} played.</p>
+      <p class="page-sub">${chosenTier ? `${esc(chosenTier)}: ` : ""}${P.plural(m.matches.length, "match", "matches")} and ${P.plural(maps, "map")} played.</p>
+      ${P.tierTabs(tiers, chosenTier, true)}
       <div class="seg lb-sections phone" role="group" aria-label="Section">
         ${SECTIONS.map(([key, name]) => `<button type="button" data-sec-tab="${key}" aria-pressed="${key === shownSec}">${name}</button>`).join("")}
       </div>
       <div class="lb-grid" data-show="${shownSec}">
-        ${panel("players", chosenTier ? `${esc(chosenTier)} top players` : "Top players", "The top 3 in each role. Animated cards are top 10 in a key stat for their tier", topPlayers(full, chosenTier))}
+        ${panel("players", chosenTier ? `${esc(chosenTier)} top players` : "Top players", `The best three in each role. ${chosenTier ? "Purple fire is 1st, orange is 2nd and green is 3rd." : "Fire shows who's 1st (purple), 2nd (orange) and 3rd (green) in their own tier."}`, topPlayers(full, chosenTier))}
         <div class="lb-cols">
           <div class="lb-col">
-            ${panel("standings", chosenTier ? `${esc(chosenTier)} standings` : "Team standings", chosenTier ? "" : "All tiers together. Pick a tier to see its own table.", standingsTable(m))}
-            ${panel("maps", "Map record by game mode", "How each team does on each type of map", modeTable(m))}
+            ${panel("standings", chosenTier ? `${esc(chosenTier)} table` : "Team table", chosenTier || tiers.length < 2 ? "" : "All tiers together. Pick a tier to see its own table.", standingsTable(m))}
+            ${panel("maps", "Map record by game mode", "How each team does on each type of map.", modeTable(m))}
           </div>
           <div class="lb-col">
-            ${panel("mvp", "MVP leaderboard", "Most MVP votes from opposing captains", mvpList(m))}
-            ${panel("matches", "Recent matches", "Newest first, with each map's game mode and result", recentMatches(m))}
+            ${panel("matches", "Recent matches", "Newest first, with who took each map. = means a draw.", recentMatches(m))}
+            ${panel("mvp", "MVP votes", "From the other team's captain.", mvpList(m))}
           </div>
         </div>
       </div>`;
     const press = (btns, on) => btns.forEach((b) => b.setAttribute("aria-pressed", String(b === on)));
     root.querySelectorAll(".lb-card").forEach((b) => b.addEventListener("click", () =>
-      openPlayer(full, [...b.closest(".lb-cards").querySelectorAll(".lb-card")].map((x) => x.dataset.player), b.dataset.player, b)));
+      P.openPlayer(full, [...b.closest(".lb-cards").querySelectorAll(".lb-card")].map((x) => x.dataset.player), b.dataset.player, b, chosenTier)));
     root.querySelectorAll("[data-mvp]").forEach((b) => b.addEventListener("click", () =>
-      openPlayer(full, [...root.querySelectorAll("[data-mvp]")].map((x) => x.dataset.mvp), b.dataset.mvp, b)));
+      P.openPlayer(full, [...root.querySelectorAll("[data-mvp]")].map((x) => x.dataset.mvp), b.dataset.mvp, b, chosenTier)));
     const secTabs = root.querySelectorAll("[data-sec-tab]");
     secTabs.forEach((b) => b.addEventListener("click", () => {
       shownSec = b.dataset.secTab;
@@ -281,8 +191,13 @@
     }));
     root.querySelectorAll(".tier-tab").forEach((b) => b.addEventListener("click", () => {
       chosenTier = b.dataset.tier;
+      P.keepTier(chosenTier);
       render(full, root);
+      root.querySelector(`.tier-tab[data-tier="${CSS.escape(chosenTier)}"]`).focus();
     }));
+    // A link here can ask for one section: on a PC, where they're all on screen, go down to it.
+    if (asked && !root.dataset.arrived && !K.isPhone()) root.querySelector(`[data-sec="${shownSec}"]`).scrollIntoView({ block: "start" });
+    root.dataset.arrived = "yes";
   }
 
   window.KabaUI.page({ active: "leaderboards", render });

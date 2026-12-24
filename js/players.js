@@ -1,13 +1,12 @@
-// Players: searchable, filterable table.
+// Players: a searchable, filterable list of everyone, and what they still need.
 (function () {
   "use strict";
-  const { esc, badge } = window.KabaUI;
-  const state = { q: "", team: "", role: "", status: "" };
-
-  function missingCell(p) {
-    if (!p.missingRequired.length) return '<span class="muted">Nothing required</span>';
-    return `<ul class="missing-list">${p.missingRequired.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ul>`;
-  }
+  const { esc, badge, nm } = window.KabaUI;
+  const P = window.KabaParts;
+  const K = window.KabaCard;
+  const STEP = 40; // how many to show at a time
+  const asked = new URLSearchParams(location.search);
+  const state = { q: "", team: asked.get("team") || "", role: "", status: "", shown: STEP };
 
   function matches(p) {
     const q = state.q.trim().toLowerCase();
@@ -20,55 +19,64 @@
     return true;
   }
 
-  function rows(players) {
-    if (!players.length) return '<tr><td colspan="6" class="empty">No players match these filters.</td></tr>';
-    return players.map((p) => `
-      <tr>
-        <td data-label="Player"><strong>${esc(p.name)}</strong></td>
-        <td data-label="BattleTag">${esc(p.battletag)}</td>
-        <td data-label="Team">${p.team ? esc(p.team.name) : '<span class="muted">No team</span>'}</td>
-        <td data-label="Role"><span class="role">${esc(p.role || "-")}</span></td>
-        <td data-label="Status">${badge(p.eligible)}</td>
-        <td data-label="Missing" class="missing-cell">${missingCell(p)}</td>
-      </tr>`).join("");
-  }
+  const row = (p) => `
+    <tr>
+      <td class="p-who"><span class="p-role" data-role="${esc(p.role)}" title="${esc(K.ROLE_NAMES[p.role] || "")}">${K.roleIcon(p.role)}</span>
+        <span><b class="name">${p.team ? `<a href="${P.teamHref(p.team, p.id)}">${nm(p.name)}</a>` : nm(p.name)}</b><small>${esc([p.battletag, K.ROLE_NAMES[p.role] || p.role].filter(Boolean).join(" · "))}</small></span></td>
+      <td class="p-team">${p.team ? P.teamLink(p.team) : '<span class="muted">No team</span>'}</td>
+      <td class="p-tier">${esc(p.tier || "")}</td>
+      <td class="p-state">${badge(p.eligible)}</td>
+      <td class="p-needs">${p.missingRequired.length ? `<ul class="missing-list">${p.missingRequired.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ul>` : ""}</td>
+    </tr>`;
 
   function render(m, root) {
+    window.KabaCrest.assign(m.teams);
     const roles = [...new Set(m.players.map((p) => p.role).filter(Boolean))].sort();
     const opt = (value, label, current) => `<option value="${esc(value)}"${value === current ? " selected" : ""}>${esc(label)}</option>`;
+    if (state.team !== "__none" && !m.teams.some((t) => t.id === state.team)) state.team = "";
 
     root.innerHTML = `
       <h1 class="page-title">Players</h1>
-      <p class="page-sub">Everyone registered in the league and what each player still needs.</p>
-      <div class="panel">
-        <div class="filters" role="search">
-          <input id="f-q" type="search" placeholder="Search name, BattleTag or team" value="${esc(state.q)}" aria-label="Search players">
-          <select id="f-team" aria-label="Filter by team">
-            ${opt("", "All teams", state.team)}${opt("__none", "No team", state.team)}
-            ${m.teams.map((t) => opt(t.id, t.name, state.team)).join("")}
-          </select>
-          <select id="f-role" aria-label="Filter by role">
-            ${opt("", "All roles", state.role)}${roles.map((r) => opt(r, r, state.role)).join("")}
-          </select>
-          <select id="f-status" aria-label="Filter by eligibility">
-            ${opt("", "Any status", state.status)}${opt("yes", "Eligible", state.status)}${opt("no", "Not eligible", state.status)}
-          </select>
-        </div>
-        <p class="count" id="count" aria-live="polite"></p>
-        <table class="players">
-          <thead><tr><th>Player</th><th>BattleTag</th><th>Team</th><th>Role</th><th>Status</th><th>Missing</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>`;
+      <p class="page-sub">Everyone in the league, and what they still need before they can play.</p>
+      <div class="filters" role="search">
+        <input id="f-q" type="search" placeholder="Search name, BattleTag or team" value="${esc(state.q)}" aria-label="Search players">
+        <select id="f-team" aria-label="Filter by team">
+          ${opt("", "All teams", state.team)}${opt("__none", "No team", state.team)}
+          ${m.teams.map((t) => opt(t.id, t.name, state.team)).join("")}
+        </select>
+        <select id="f-role" aria-label="Filter by role">
+          ${opt("", "All roles", state.role)}${roles.map((r) => opt(r, K.ROLE_NAMES[r] || r, state.role)).join("")}
+        </select>
+        <select id="f-status" aria-label="Filter by who can play">
+          ${opt("", "Everyone", state.status)}${opt("yes", "Can play", state.status)}${opt("no", "Can't play yet", state.status)}
+        </select>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <table class="players">
+        <thead><tr><th>Player</th><th>Team</th><th>Tier</th><th>Status</th><th>Still needs</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <button type="button" class="btn btn-ghost" id="more"></button>`;
 
+    const body = root.querySelector("#rows"), more = root.querySelector("#more");
     const update = () => {
-      const shown = m.players.filter(matches);
-      root.querySelector("#rows").innerHTML = rows(shown);
-      root.querySelector("#count").textContent = `Showing ${shown.length} of ${m.players.length} players`;
+      const found = m.players.filter(matches);
+      body.innerHTML = found.length ? found.slice(0, state.shown).map(row).join("") : '<tr><td colspan="5" class="empty">No players match these filters.</td></tr>';
+      root.querySelector("#count").textContent = found.length === m.players.length ? P.plural(found.length, "player") : `${found.length} of ${P.plural(m.players.length, "player")}`;
+      more.hidden = found.length <= state.shown;
+      more.textContent = `Show ${Math.min(STEP, found.length - state.shown)} more`;
     };
-    root.querySelector("#f-q").addEventListener("input", (e) => { state.q = e.target.value; update(); });
+    const change = (key, value) => { state[key] = value; state.shown = STEP; update(); };
+    root.querySelector("#f-q").addEventListener("input", (e) => change("q", e.target.value));
     [["#f-team", "team"], ["#f-role", "role"], ["#f-status", "status"]].forEach(([sel, key]) =>
-      root.querySelector(sel).addEventListener("change", (e) => { state[key] = e.target.value; update(); }));
+      root.querySelector(sel).addEventListener("change", (e) => change(key, e.target.value)));
+    more.addEventListener("click", () => {
+      const from = state.shown;
+      state.shown += STEP;
+      update();
+      const first = body.children[from] && body.children[from].querySelector("a"); // carry on from where they were
+      if (first) first.focus({ preventScroll: true });
+    });
     update();
   }
 

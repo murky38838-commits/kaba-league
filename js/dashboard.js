@@ -1,4 +1,4 @@
-// Dashboard: headline numbers and three charts.
+// League numbers: headline figures and three charts, mostly for the admins.
 (function () {
   "use strict";
   const { esc } = window.KabaUI;
@@ -59,6 +59,32 @@
     }, extra || {});
   }
 
+  // Names down the side of a chart, over as many lines as they need so none is cut off.
+  const pen = document.createElement("canvas").getContext("2d");
+  const sideRoom = (width) => Math.min(200, width * 0.4);
+  function nameLines(text, room) {
+    pen.font = `12px ${C.font}`;
+    const out = [""], fits = (s) => pen.measureText(s).width <= room;
+    text.split(" ").forEach((word) => {
+      const line = out[out.length - 1] ? `${out[out.length - 1]} ${word}` : word;
+      if (fits(line)) { out[out.length - 1] = line; return; }
+      if (out[out.length - 1]) out.push("");
+      [...word].forEach((c) => {
+        if (out[out.length - 1] && !fits(out[out.length - 1] + c)) out.push("");
+        out[out.length - 1] += c;
+      });
+    });
+    return out;
+  }
+  function sideNames(names) {
+    return axisStyle({ grid: { display: false }, ticks: { color: C.text2, padding: 6, font: { family: C.font, size: 12 },
+      callback(value) { return nameLines(names[value], sideRoom(this.chart.width)); } } });
+  }
+  function rowHeight(names, least) { // tall enough for the name with the most lines
+    const width = document.documentElement.clientWidth, room = sideRoom((width > 860 ? Math.min(width, 1200) / 2 : width) - 64);
+    return Math.max(least, ...names.map((n) => nameLines(n, room).length * 15 + 8));
+  }
+
   // 1. Prerequisite completion: share of registered players who have each one.
   function prereqChart(m) {
     const total = m.players.length;
@@ -66,7 +92,8 @@
       const n = m.players.filter((pl) => pl.completed.some((c) => c.id === p.id)).length;
       return { label: `${p.name}${p.required ? "" : " (optional)"}`, n, pct: pct(n, total) };
     });
-    const height = Math.max(140, rows.length * 44 + 40);
+    const names = rows.map((r) => r.label);
+    const height = Math.max(140, rows.length * rowHeight(names, 44) + 40);
     const body = total && rows.length
       ? `<div class="chart-box" style="height:${height}px"><canvas id="c-prereq" role="img"
            aria-label="Percentage of players who have completed each prerequisite"></canvas></div>`
@@ -82,12 +109,12 @@
         opts.plugins.tooltip.callbacks = { label: (ctx) => `${rows[ctx.dataIndex].n} of ${total} players (${rows[ctx.dataIndex].pct}%)` };
         opts.scales = {
           x: axisStyle({ min: 0, max: 100, ticks: { color: C.text2, callback: (t) => `${t}%`, stepSize: 25 } }),
-          y: axisStyle({ grid: { display: false } }),
+          y: sideNames(names),
         };
         charts.push(new Chart(document.getElementById("c-prereq"), {
           type: "bar",
           data: {
-            labels: rows.map((r) => r.label),
+            labels: names,
             datasets: [{ data: rows.map((r) => r.pct), backgroundColor: C.series, borderRadius: 4, borderSkipped: "start", barThickness: 18 }],
           },
           options: opts,
@@ -96,17 +123,18 @@
     };
   }
 
-  // 2. Eligible vs not eligible per team (stacked, counts).
+  // 2. Who can play and who can't yet, per team (stacked, counts).
   function teamChart(m) {
     const teams = m.teams.filter((t) => t.members.length);
-    const height = Math.max(140, teams.length * 40 + 70);
+    const names = teams.map((t) => t.name);
+    const height = Math.max(140, teams.length * rowHeight(names, 40) + 70);
     const body = teams.length
       ? `<div class="chart-box" style="height:${height}px"><canvas id="c-team" role="img"
-           aria-label="Eligible and not eligible players per team"></canvas></div>`
-        + tableView(["Team", "Eligible", "Not eligible"], teams.map((t) => [t.name, t.eligibleCount, t.members.length - t.eligibleCount]))
+           aria-label="Players per team who can play, and who can't yet"></canvas></div>`
+        + tableView(["Team", "Can play", "Can't play yet"], teams.map((t) => [t.name, t.eligibleCount, t.members.length - t.eligibleCount]))
       : '<p class="empty">No teams with players yet.</p>';
     return {
-      html: chartPanel("team", "Eligibility by team", "Players per team, split by status", body),
+      html: chartPanel("team", "Who can play, by team", "Players on each team", body),
       draw() {
         if (!teams.length) return;
         const opts = baseOptions();
@@ -122,7 +150,7 @@
         const max = Math.max(...teams.map((t) => t.members.length));
         opts.scales = {
           x: axisStyle({ stacked: true, min: 0, suggestedMax: max, ticks: { color: C.text2, precision: 0, stepSize: 1 } }),
-          y: axisStyle({ stacked: true, grid: { display: false } }),
+          y: Object.assign(sideNames(names), { stacked: true }),
         };
         const ds = (label, data, color) => ({
           label, data, backgroundColor: color, borderColor: C.surface, borderWidth: { right: 2 },
@@ -131,10 +159,10 @@
         charts.push(new Chart(document.getElementById("c-team"), {
           type: "bar",
           data: {
-            labels: teams.map((t) => t.name),
+            labels: names,
             datasets: [
-              ds("✓ Eligible", teams.map((t) => t.eligibleCount), C.ok),
-              ds("✗ Not eligible", teams.map((t) => t.members.length - t.eligibleCount), C.no),
+              ds("✓ Can play", teams.map((t) => t.eligibleCount), C.ok),
+              ds("✗ Can't play yet", teams.map((t) => t.members.length - t.eligibleCount), C.no),
             ],
           },
           options: opts,
@@ -220,13 +248,13 @@
 
     const parts = [prereqChart(m), teamChart(m), registrationChart(m)];
     root.innerHTML = `
-      <h1 class="page-title">League dashboard</h1>
-      <p class="page-sub">Who's registered, who's eligible, and how teams are shaping up.</p>
+      <h1 class="page-title">League numbers</h1>
+      <p class="page-sub">Who's registered, who can play, and how teams are shaping up.</p>
       <div class="tiles">
         ${tile("Players registered", total, `${m.players.filter((p) => !p.teamId).length} without a team`)}
-        ${tile("Eligible", `${pct(eligible, total)}%`, `${eligible} of ${total} players`)}
+        ${tile("Can play", `${pct(eligible, total)}%`, `${eligible} of ${total} players`)}
         ${tile("Teams", m.teams.length, `${teamsWithPlayers} with players`)}
-        ${tile("Teams fully eligible", fullTeams, `of ${m.teams.length} teams`)}
+        ${tile("Teams with everyone ready", fullTeams, `of ${m.teams.length} teams`)}
       </div>
       <div class="charts">${parts.map((p) => p.html).join("")}</div>`;
 
@@ -242,5 +270,5 @@
     parts.forEach((p) => p.draw());
   }
 
-  window.KabaUI.page({ active: "dashboard", render });
+  window.KabaUI.page({ active: "numbers", title: "League numbers", render });
 })();

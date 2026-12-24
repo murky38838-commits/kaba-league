@@ -1,46 +1,33 @@
-// Teams: one card per team with roster and eligibility.
+// Teams: every tier's teams by their crests, in the order of its table.
 (function () {
   "use strict";
-  const { esc, badge } = window.KabaUI;
-  const { MODE } = window.Kaba;
-  const teamLink = (t) => `team.html?team=${encodeURIComponent(t.id)}${MODE ? `&${MODE}` : ""}`;
+  const { esc } = window.KabaUI;
+  const P = window.KabaParts;
+  const C = window.KabaCrest;
 
-  function member(p, team) {
-    const captain = p.id === team.captainId ? '<span class="captain">Captain</span>' : "";
-    const missing = p.missingRequired.length
-      ? `<ul class="missing-list">${p.missingRequired.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ul>`
-      : "";
-    return `<li>
-      <div class="row">
-        <div class="who"><span class="name">${esc(p.name)}</span>${captain}
-          <div class="tag">${esc(p.battletag)}${p.role ? ` · ${esc(p.role)}` : ""}</div></div>
-        ${badge(p.eligible)}
-      </div>${missing}</li>`;
-  }
-
-  function card(t) {
-    const n = t.members.length;
-    const status = t.fullyEligible
-      ? '<span class="badge ok"><span aria-hidden="true">✓</span> Fully eligible</span>'
-      : `<span class="badge no">${t.eligibleCount} of ${n} eligible</span>`;
-    const captainName = t.captain ? esc(t.captain.name) : '<span class="muted">not set</span>';
-    const pctDone = n ? Math.round((t.eligibleCount / n) * 100) : 0;
-    return `<article class="panel team-card">
-      <div class="team-head">${window.KabaCrest ? window.KabaCrest.svg(t, { cls: "team-crest", uid: "tc" }) : ""}<h2><a href="${teamLink(t)}">${esc(t.name)}</a>${t.tier ? ` <span class="team-tier">${esc(t.tier)}</span>` : ""}</h2>${status}</div>
-      <p class="team-meta">Captain: ${captainName} · ${n} player${n === 1 ? "" : "s"}</p>
-      <div class="progress" role="img" aria-label="${t.eligibleCount} of ${n} players eligible"><span style="width:${pctDone}%"></span></div>
-      ${n ? `<ul class="roster">${t.members.map((p) => member(p, t)).join("")}</ul>`   : '<p class="empty">No players yet.</p>'}
-      <a class="btn btn-ghost team-open" href="${teamLink(t)}">View team →</a>
-    </article>`;
+  function card(t, row, place) {
+    const n = t.members.length, [main, accent] = C.colors(t);
+    const record = row && row.played ? `#${place} · ${row.wins}W ${row.losses}L` : "No matches yet";
+    return `
+      <a class="ts-team" href="${P.teamHref(t)}" style="--team:${main};--team2:${accent}">
+        <span class="ts-badge" aria-hidden="true">${C.svg(t, { cls: "ts-crest" })}</span>
+        <span class="ts-name">${esc(t.name)}</span>
+        <span class="ts-rec">${record}</span>
+        <span class="ts-ready"><span class="progress" aria-hidden="true"><span style="width:${n ? Math.round((t.eligibleCount / n) * 100) : 0}%"></span></span>${n ? `${t.eligibleCount} of ${n} can play` : "No players yet"}</span>
+      </a>`;
   }
 
   function render(m, root) {
-    if (window.KabaCrest) window.KabaCrest.assign(m.teams);
-    const full = m.teams.filter((t) => t.fullyEligible).length;
+    C.assign(m.teams);
+    const tiers = P.tiersOf(m), groups = m.teams.some((t) => !t.tier) ? tiers.concat("") : tiers;
     root.innerHTML = `
       <h1 class="page-title">Teams</h1>
-      <p class="page-sub">${m.teams.length} team${m.teams.length === 1 ? "" : "s"}, ${full} fully eligible.</p>
-      ${m.teams.length ? `<div class="cards">${m.teams.map(card).join("")}</div>` : '<div class="panel empty">No teams have been created yet.</div>'}`;
+      <p class="page-sub">${m.teams.length ? `${P.plural(m.teams.length, "team")}${tiers.length > 1 ? ` in ${tiers.length} tiers` : ""}. Pick one for its players, best map and stats.` : "Teams show here as soon as an admin has set them up."}</p>
+      ${groups.map((tier) => {
+        const table = m.standings.filter((r) => (r.team.tier || "") === tier);
+        return `<section class="part">${groups.length > 1 || tier ? `<h2>${esc(tier || "Not in a tier yet")}</h2>` : ""}
+          <div class="ts-row big">${table.map((r, i) => card(r.team, r, i + 1)).join("")}</div></section>`;
+      }).join("")}`;
   }
 
   window.KabaUI.page({ active: "teams", render });

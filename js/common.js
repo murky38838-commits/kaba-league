@@ -1,90 +1,111 @@
-// Shared page shell: header, navigation, "last updated", refresh, errors.
+// Shared page shell: header, footer, links, "last updated", refresh, errors.
 (function () {
   "use strict";
   const cfg = window.KABA_CONFIG || {};
   const esc = window.Kaba.escapeHTML;
 
-  const { DEMO, MODE, DEMO_FIRST } = window.Kaba;
+  const { DEMO, MODE, DEMO_FIRST, SAMPLED } = window.Kaba;
 
   // [key, file, label, short label for phones]
   const NAV = [
-    ["dashboard", "index.html", "Dashboard", "Home"],
-    ["players", "players.html", "Players", "Players"],
-    ["teams", "teams.html", "Teams", "Teams"],
+    ["home", "index.html", "Home", "Home"],
     ["fixtures", "fixtures.html", "Fixtures", "Fixtures"],
-    ["leaderboards", "leaderboards.html", "Leaderboards", "Ranks"],
+    ["leaderboards", "leaderboards.html", "Leaderboards", "Tables"],
+    ["teams", "teams.html", "Teams", "Teams"],
+    ["players", "players.html", "Players", "Players"],
     ["recruitment", "recruitment.html", "Recruitment", "Recruit"],
-    ["prerequisites", "prerequisites.html", "Prerequisites", "Prereqs"],
+    ["prerequisites", "prerequisites.html", "How to join", "Join"],
   ];
 
+  // A link to one of the site's pages that stays in the same league, demo or real.
+  // Pass "" to keep a setting in the address (All tiers is tier=).
+  function href(file, settings = {}) {
+    const q = new URLSearchParams(Object.entries(settings).filter(([, v]) => v !== undefined && v !== null)).toString();
+    const s = [q, MODE].filter(Boolean).join("&");
+    return `${file}${s ? `?${s}` : ""}`;
+  }
+
+  // A link into the league app, or "" without one. page: a screen it opens at
+  // (predict, fantasy, tables, checks, next, how, or match with an id).
+  function app(page, id) {
+    if (!cfg.appUrl) return "";
+    return `${cfg.appUrl.replace(/\/+$/, "")}/${page ? `?page=${page}${id ? `&id=${encodeURIComponent(id)}` : ""}` : ""}`;
+  }
+
   function header(active) {
-    const links = NAV.map(([key, href, label, short]) =>
-      `<a href="${href}${MODE ? `?${MODE}` : ""}"${key === active ? ' aria-current="page"' : ""} aria-label="${label}">`
+    const links = NAV.map(([key, file, label, short]) =>
+      `<a href="${href(file)}"${key === active ? ' aria-current="page"' : ""} aria-label="${label}">`
       + `<span class="full">${label}</span><span class="short" aria-hidden="true">${short}</span></a>`).join("");
-    const invite = cfg.discordInvite
-      ? `<a class="btn btn-ghost" href="${esc(cfg.discordInvite)}" target="_blank" rel="noopener">Join the Discord</a>`
-      : "";
+    const go = app() ? `<a class="btn" href="${esc(app())}">Open the app</a>`
+      : cfg.discordInvite ? `<a class="btn" href="${esc(cfg.discordInvite)}" target="_blank" rel="noopener">Join the Discord</a>` : "";
     return `
-      <div class="brand">
-        <img src="${esc(cfg.logo || "assets/logo.svg")}" alt="" width="44" height="44">
-        <div>
-          <div class="brand-name">${esc(cfg.leagueName || "League")}</div>
-          <div class="brand-tag">${esc(cfg.tagline || "")}</div>
-        </div>
-        ${invite}
-      </div>
-      <nav class="nav" aria-label="Pages">${links}</nav>`;
+      <a class="brand" href="${href("index.html")}"><img src="${esc(cfg.logo || "assets/logo.svg")}" alt="" width="36" height="36"><span>${esc(cfg.leagueName || "League")}</span></a>
+      <nav class="nav" aria-label="Pages">${links}</nav>${go}`;
   }
 
-  function statusBar() {
-    return `
-      <div class="statusbar">
-        <span id="updated" aria-live="polite">Loading…</span>
-        <button type="button" id="refresh" class="btn">↻ Refresh</button>
-      </div>
-      <div id="notice"></div>`;
+  function footer(active) {
+    const link = (url, text, more = "") => (url ? `<a href="${url}"${more}>${text}</a>` : "");
+    return `<nav class="foot-links" aria-label="More">
+      ${link(esc(app()), "League app")}
+      ${link(esc(cfg.discordInvite || ""), "Discord", ' target="_blank" rel="noopener"')}
+      ${link(href("prerequisites.html"), "How to join")}
+      ${link(href("numbers.html"), "League numbers", active === "numbers" ? ' aria-current="page"' : "")}</nav>`;
   }
 
-  function time(d) {
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // Says so when the league on show is made up.
+  function notice() {
+    if (SAMPLED && !DEMO) return "Showing <strong>sample data</strong>. Add your published CSV links to <code>js/config.js</code> to show the real league.";
+    if (SAMPLED) return `These teams and players are <strong>made up</strong>, to show how the site works. <a href="?${DEMO_FIRST ? "real" : ""}">See the real league</a>`;
+    return DEMO_FIRST ? 'This is the <strong>real league</strong>. <a href="?">Back to the demo</a>' : "";
   }
 
   function badge(eligible) {
     return eligible
-      ? '<span class="badge ok"><span aria-hidden="true">✓</span> Eligible</span>'
-      : '<span class="badge no"><span aria-hidden="true">✗</span> Not eligible</span>';
+      ? '<span class="badge ok"><span aria-hidden="true">✓</span> Can play</span>'
+      : '<span class="badge no"><span aria-hidden="true">✗</span> Can\'t play yet</span>';
   }
 
-  function page({ active, render }) {
-    document.title = `${NAV.find((n) => n[0] === active)[2]} · ${cfg.leagueName || "League"}`;
-    document.querySelector("#site-header .wrap").innerHTML = header(active);
+  // active: this page's key in NAV. title: for a page that isn't there.
+  // shell(content): draws what can be shown before the data arrives.
+  // render(model, content): draws the page, again after each refresh.
+  function page({ active, title, shell, render }) {
+    const league = cfg.leagueName || "League", name = title || (NAV.find((n) => n[0] === active) || [])[2];
+    document.title = active === "home" ? league : `${name} · ${league}`;
+    const head = document.getElementById("site-header");
+    head.querySelector(".wrap").innerHTML = header(active);
+    head.insertAdjacentHTML("afterend", `<div id="notice">${notice()}</div>`);
+    const foot = document.querySelector("footer");
+    if (foot) foot.insertAdjacentHTML("afterbegin", footer(active));
     // On small phones the menu scrolls sideways: make sure this page's tab is in view.
-    const nav = document.querySelector("#site-header .nav"), here = nav.querySelector('[aria-current="page"]');
+    const nav = head.querySelector(".nav"), here = nav.querySelector('[aria-current="page"]');
     if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
     const main = document.getElementById("main");
-    main.insertAdjacentHTML("afterbegin", statusBar());
     const content = document.getElementById("content");
+    content.insertAdjacentHTML("afterend", `
+      <div class="statusbar wrap"><span id="updated" aria-live="polite"></span><button type="button" id="refresh">Refresh</button></div>`);
+    if (shell) shell(content); else content.innerHTML = '<p class="empty loading">Loading the league…</p>';
     const updated = document.getElementById("updated");
-    const notice = document.getElementById("notice");
     const button = document.getElementById("refresh");
+    let drawn = false;
 
     async function run() {
       button.disabled = true;
       updated.textContent = "Loading…";
       main.setAttribute("aria-busy", "true");
+      const old = document.getElementById("trouble");
+      if (old) old.remove();
       try {
         const model = await window.Kaba.load();
-        notice.innerHTML = model.sample
-          ? (DEMO
-            ? '<p class="notice">Showing made-up <strong>demo data</strong>. <a href="?' + (DEMO_FIRST ? "real" : "") + '">See the real league</a>.</p>'
-            : '<p class="notice">Showing <strong>sample data</strong>. Add your published CSV links to <code>js/config.js</code> to show the real league.</p>')
-          : DEMO_FIRST ? '<p class="notice">Showing the <strong>real league</strong>. <a href="?">Back to the demo</a>.</p>' : "";
         render(model, content);
-        updated.innerHTML = `Last updated <strong>${time(model.loadedAt)}</strong> <span class="muted">· the sheet can take a few minutes to publish changes</span>`;
+        drawn = true;
+        const time = model.loadedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        updated.innerHTML = `Last updated <strong>${time}</strong>. The league sheet can take a few minutes to publish changes.`;
       } catch (err) {
         console.error(err);
-        updated.textContent = "Couldn't load the league data.";
-        content.innerHTML = `<div class="panel error"><h2>Something went wrong</h2><p>${esc(err.message)}</p><p>Press Refresh to try again.</p></div>`;
+        updated.textContent = "";
+        const box = `<div id="trouble" class="wrap"><div class="panel error"><h2>The league didn't load</h2><p>${esc(err.message)}</p><button type="button" class="btn">Try again</button></div></div>`;
+        if (drawn || shell) content.insertAdjacentHTML("beforebegin", box); else content.innerHTML = box;
+        document.querySelector("#trouble .btn").addEventListener("click", run);
       } finally {
         button.disabled = false;
         main.removeAttribute("aria-busy");
@@ -92,18 +113,58 @@
     }
 
     // Phones keep only the menu on screen when scrolling; sticky bars sit under it.
-    const head = document.getElementById("site-header");
     const measure = () => {
       const set = (k, v) => document.documentElement.style.setProperty(k, `${v}px`);
       set("--head-h", head.offsetHeight);
-      set("--nav-h", head.querySelector(".nav").offsetHeight);
+      set("--nav-h", nav.offsetHeight);
     };
     measure();
     window.addEventListener("resize", measure);
+    if (document.fonts) document.fonts.ready.then(measure);
 
     button.addEventListener("click", run);
     run();
   }
 
-  window.KabaUI = { page, badge, esc };
+  // ---- Names ------------------------------------------------------------------------
+  // A player's name is never cut off. It's as big as fits on one line, and a long one breaks once,
+  // at the best place for it. data-fit says how small it can get before that.
+  function nm(name) {
+    const text = String(name == null ? "" : name), n = text.length;
+    if (n < 8) return esc(text);
+    let best = 0, low = Infinity;
+    for (let i = 3; i <= n - 2; i += 1) {
+      const cost = Math.abs(i - n / 2) + (/[._\s-]/.test(text[i - 1]) ? 0 : /[a-z]/.test(text[i - 1]) && /[A-Z0-9]/.test(text[i]) ? 1 : n * 0.25);
+      if (cost < low) { low = cost; best = i; }
+    }
+    return `${esc(text.slice(0, best))}<wbr>${esc(text.slice(best))}`;
+  }
+  const wide = (node) => { const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().width || 1; };
+  function fit(el) {
+    el.style.fontSize = "";
+    el.classList.remove("one"); // measured while it can still wrap, or a long name would push its own box wider
+    const room = el.getBoundingClientRect().width * 0.985;
+    el.classList.add("one");
+    if (!room) return; // it's on a part of the page that isn't showing
+    const most = parseFloat(getComputedStyle(el).fontSize), one = Math.min(most, (most * room) / wide(el));
+    let size = one;
+    if (one < +el.dataset.fit) {
+      const parts = [...el.childNodes].filter((x) => x.nodeType === 3).map(wide);
+      size = Math.min(most * 0.8, (most * room) / Math.max(1, ...parts));
+      el.classList.remove("one");
+      if (size < 16) { size = 16; el.textContent = el.textContent; } // so it runs over as many lines as it needs
+    }
+    if (size < most) el.style.fontSize = `${Math.floor(size * 4) / 4}px`;
+  }
+  if (window.ResizeObserver) {
+    const seen = new WeakMap();
+    const sizes = new ResizeObserver((list) => list.forEach(({ target, contentRect: { width } }) => {
+      if (seen.get(target) !== width) { seen.set(target, width); fit(target); }
+    }));
+    const find = (node) => { if (node.nodeType === 1) [node, ...node.querySelectorAll("[data-fit]")].forEach((el) => { if (el.dataset.fit) sizes.observe(el); }); };
+    new MutationObserver((list) => list.forEach((x) => x.addedNodes.forEach(find))).observe(document.documentElement, { childList: true, subtree: true });
+    if (document.fonts) document.fonts.addEventListener("loadingdone", () => document.querySelectorAll("[data-fit]").forEach(fit));
+  }
+
+  window.KabaUI = { page, badge, esc, href, app, nm };
 })();

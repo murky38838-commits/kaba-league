@@ -59,10 +59,20 @@
       });
   }
 
-  async function fetchCSV(name, url) {
+  // Each page needs ten downloads, so one that fails is tried again before giving up.
+  async function download(url) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.status < 500 && res.status !== 429) return res;
+    } catch (e) { /* try again below */ }
+    await new Promise((done) => setTimeout(done, 700));
+    return fetch(url, { cache: "no-store" });
+  }
+
+  async function fetchCSV(name, url, once) {
     let res;
     try {
-      res = await fetch(url, { cache: "no-store" });
+      res = await (once ? fetch(url, { cache: "no-store" }) : download(url));
     } catch (e) {
       throw new Error(`Couldn't download the ${name} data. Check your connection and try again.`);
     }
@@ -100,6 +110,7 @@
         how: p.how_to_complete || "",
         required: p.required === undefined || p.required === "" ? true : bool(p.required),
         active: p.active === undefined || p.active === "" ? true : bool(p.active),
+        proof: (p.proof || "").toLowerCase(), // what players send: "picture", "rank" or nothing
       }))
       .filter((p) => p.active);
 
@@ -112,7 +123,7 @@
 
     const teams = raw.teams
       .filter((t) => t.team_id)
-      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, tier: t.tier || "", members: [] }));
+      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, createdAt: t.created_at || "", tier: t.tier || "", members: [] }));
     const teamById = new Map(teams.map((t) => [t.id, t]));
 
     const players = raw.players
@@ -125,6 +136,7 @@
           name: p.discord_name || "(unknown)",
           battletag: p.battletag || "",
           role: p.role || "",
+          hero: p.hero || "", // their favourite, for before they have any stats
           tier: p.tier || (teamById.get(p.team_id) || {}).tier || "",
           teamId: p.team_id || "",
           team,
@@ -238,6 +250,9 @@
     return { matches, standings, mvps, modes: MODES };
   }
 
+  // Streams a match can link to (keep in step with WATCH_SITES in league/fixtures.py)
+  const STREAMS = /^https:\/\/(www\.|m\.)?(twitch\.tv|youtube\.com|youtu\.be|kick\.com)\/[^\s<>"'\\]+$/i;
+
   // Upcoming matches, soonest first; ones without a time come last. Only tidied
   // rows count (Murky turns typed dates into UTC), so nothing shows a wrong time.
   function buildFixtures(rows, teamById, sample) {
@@ -248,7 +263,8 @@
         const status = (f.status || "scheduled").toLowerCase();
         const team1 = teamById.get(f.team1_id);
         return { id: f.fixture_id, week: f.week || "", team1, team2: teamById.get(f.team2_id), tier: team1.tier,
-          start: start(f.starts_at), status, open: status === "scheduled", matchId: f.match_id || "", note: f.note || "" };
+          start: start(f.starts_at), status, open: status === "scheduled", matchId: f.match_id || "", note: f.note || "",
+          watch: STREAMS.test(f.watch_url || "") ? f.watch_url : "" };
       });
     const times = list.filter((f) => f.start).map((f) => +f.start);
     if (sample && times.length) {
@@ -265,21 +281,22 @@
   const DEMO_FIRST = (window.KABA_CONFIG || {}).defaultView === "demo";
   const DEMO = query.has("real") ? false : query.has("demo") || DEMO_FIRST;
   const MODE = DEMO === DEMO_FIRST ? "" : DEMO ? "demo" : "real";
+  // Sample data only when nothing is configured, so real and fake never mix.
+  const cfg = (window.KABA_CONFIG && window.KABA_CONFIG.csv) || {};
+  const names = Object.keys(SAMPLE);
+  const SAMPLED = DEMO || names.every((n) => !cfg[n]);
 
   async function load() {
-    const cfg = (window.KABA_CONFIG && window.KABA_CONFIG.csv) || {};
-    const names = Object.keys(SAMPLE);
-    // Sample data only when nothing is configured, so real and fake never mix.
-    const sample = names.every((n) => !cfg[n]) || DEMO;
+    const sample = SAMPLED;
     const results = await Promise.all(names.map((n) => {
       const url = sample ? SAMPLE[n] : cfg[n];
       if (!url) return [];
-      const rows = fetchCSV(n, url);
-      return !sample && OPTIONAL.includes(n) ? rows.catch((e) => { console.warn(e.message); return []; }) : rows;
+      const optional = !sample && OPTIONAL.includes(n), rows = fetchCSV(n, url, optional);
+      return optional ? rows.catch((e) => { console.warn(e.message); return []; }) : rows;
     }));
     const raw = Object.fromEntries(names.map((n, i) => [n, results[i]]));
     return build(raw, sample);
   }
 
-  window.Kaba = { DEMO, MODE, DEMO_FIRST, load, parseCSV, toRecords, escapeHTML, build };
+  window.Kaba = { DEMO, MODE, DEMO_FIRST, SAMPLED, load, parseCSV, toRecords, escapeHTML, build };
 })();

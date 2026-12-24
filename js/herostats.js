@@ -1,7 +1,7 @@
 // Hero stats shared by the team view: sums the PlayerStats rows per player and
 // hero, ranks each stat against the same tier on that hero, and picks each
-// player's best stat and performance score. Stats come from the PlayerStats
-// tab (one row per player, per map, per hero, from the Workshop log).
+// player's best stat. Stats come from the PlayerStats tab (one row per player,
+// per map, per hero, from the Workshop log).
 (function () {
   "use strict";
   // League tiers, top first (keep in step with TIERS in league/schema.py).
@@ -11,15 +11,13 @@
   // list (new releases) fall back to the player's registered role.
   const HERO_ROLES = {};
   [
-    ["Tank", "D.Va Domina Doomfist Hazard Junker_Queen Mauga Orisa Ramattra Reinhardt Roadhog Sigma Winston Wrecking_Ball Zarya"],
-    ["DPS", "Ashe Bastion Cassidy Echo Freja Genji Hanzo Hudson Junkrat Mei Pharah Reaper Shion Sojourn Soldier:_76 Sombra Symmetra Torbjörn Tracer Vendetta Venture Widowmaker"],
-    ["Support", "Ana Baptiste Brigitte Doctrine Illari Juno Kiriko Lifeweaver Lúcio Mercy Moira Wuyang Zenyatta"],
+    ["Tank", "D.Mon D.Va Domina Doomfist Hazard Junker_Queen Mauga Orisa Ramattra Reinhardt Roadhog Sigma Winston Wrecking_Ball Zarya"],
+    ["DPS", "Anran Ashe Bastion Cassidy Echo Emre Freja Genji Hanzo Hudson Junkrat Mei Pharah Reaper Shion Sierra Sojourn Soldier:_76 Symmetra Torbjörn Tracer Vendetta Venture Widowmaker"],
+    ["Support", "Ana Baptiste Brigitte Doctrine Illari Jetpack_Cat Juno Kiriko Lifeweaver Lúcio Mercy Mizuki Moira Sombra Wuyang Zenyatta"],
   ].forEach(([role, names]) => names.split(" ").forEach((h) => { HERO_ROLES[h.replace(/_/g, " ")] = role; }));
 
   const MIN_SECONDS = 600; // 10 minutes on a hero before a player is ranked on it
   const MIN_POOL = 3; // fewer than this in a tier: compare across all tiers instead
-  const LEGENDARY = 85; // performance score needed for each effect
-  const EPIC = 70;
 
   const STATS = [
     { key: "eliminations", label: "Eliminations", weight: 3 },
@@ -104,7 +102,7 @@
     return players.map((player) => {
       const heroes = [...(totals.get(player.id) || new Map()).values()].sort((a, b) => b.seconds - a.seconds);
       const card = { player, heroes, main: heroes[0] || null, totalSeconds: heroes.reduce((a, h) => a + h.seconds, 0) };
-      if (!card.main) return Object.assign(card, { score: null, rarity: "" });
+      if (!card.main) return card;
 
       const main = card.main;
       card.role = roleOf(main.hero, player);
@@ -132,17 +130,10 @@
           const d = b.rank.pct - a.rank.pct || b.stat.weight - a.stat.weight || b.rank.edge - a.rank.edge;
           return d > 0 ? b : a;
         });
-        // Weighted, so the headline stats count for more than small counts like solo kills.
-        const total = compared.reduce((a, l) => a + l.stat.weight, 0);
-        card.score = Math.round((compared.reduce((a, l) => a + l.rank.pct * l.stat.weight, 0) / total) * 100);
       } else {
         // Nobody to compare with yet: show the role's headline stat.
         card.best = card.lines.find((l) => l.stat.key === SIGNATURE[card.role]) || card.lines[0] || null;
-        card.score = null;
       }
-      const poolSize = card.pool.length;
-      card.rarity = card.score == null || poolSize < MIN_POOL ? ""
-        : card.score >= LEGENDARY ? "legendary" : card.score >= EPIC ? "epic" : "";
       return card;
     });
   }
@@ -151,16 +142,17 @@
     return addHonours(buildCards(model));
   }
 
-  // --- Top 10s ----------------------------------------------------------------
+  // --- Top 10s and fire ---------------------------------------------------------
   // Each player's key stats over all their heroes, ranked within their tier.
-  // A player in the top 10 of any key stat gets a card effect:
-  //   #1 -> "inferno" (purple flames), #2-3 -> "blaze" (orange), #4-10 -> "charged" (green).
   // Role stats (healing, damage blocked) only compare players of that role, and
   // as that pool is smaller, only its top quarter counts.
+  // Fire is for the best rated in each role in a tier: 1st "inferno" (purple),
+  // 2nd "blaze" (orange), 3rd "charged" (green). While few are ranked, only the top half burn.
   const KEY_STATS = ["eliminations", "final_blows", "hero_damage", "healing", "damage_blocked"]
     .map((k) => STATS.find((s) => s.key === k));
   const MIN_TOTAL = 1200; // 20 minutes played before a player appears in the top 10s
   const TOP = 10;
+  const PODIUM = ["inferno", "blaze", "charged"];
 
   function addHonours(cards) {
     const ok = cards.filter((c) => c.main && c.totalSeconds >= MIN_TOTAL);
@@ -189,25 +181,33 @@
           if (rank <= cut) c.honours.push({ stat: s, rank, n: pool.length, value: c.overall[s.key], scope: tier });
         });
       });
+      Object.keys(ROLE_STATS).forEach((role) => {
+        const ranked = roleLeaders(group, role);
+        ranked.forEach((r, i) => {
+          r.card.rated = r;
+          r.card.fx = i < Math.min(PODIUM.length, Math.floor(ranked.length / 2)) ? PODIUM[i] : "";
+        });
+      });
     });
     cards.forEach((c) => {
       c.honours = (c.honours || []).sort((a, b) => a.rank - b.rank || b.stat.weight - a.stat.weight);
-      const top = c.honours[0];
-      c.fx = !top ? "" : top.rank === 1 ? "inferno" : top.rank <= 3 ? "blaze" : "charged";
+      c.fx = c.fx || "";
     });
     return cards;
   }
 
   // --- Role leaders -----------------------------------------------------------
   // Leaderboards ranks each role by a rating: the average percentile across the
-  // stats that matter for that role, over all heroes played, per 10 minutes.
+  // stats that matter for that role, over all heroes played, per 10 minutes. It's
+  // shown on a scale that starts at 50, as in sports games.
   const ROLE_STATS = {
     Tank: ["damage_blocked", "eliminations", "final_blows", "hero_damage", "deaths"],
     DPS: ["final_blows", "eliminations", "hero_damage", "solo_kills", "deaths"],
     Support: ["healing", "assists", "eliminations", "deaths"],
   };
 
-  // cards: one tier's (or the whole league's) cards. Returns the role's players, best first.
+  // cards: one tier's (or the whole league's) cards. Returns the role's players, best first,
+  // each with their place, rating and how they did on each stat.
   function roleLeaders(cards, role) {
     const keys = ROLE_STATS[role] || [];
     const group = cards.filter((c) => c.overall && c.player.role === role);
@@ -222,10 +222,12 @@
         return { stat: s, value: v, rank: better + 1, pct };
       });
       const total = parts.reduce((a, p) => a + p.stat.weight, 0);
-      const rating = Math.round((parts.reduce((a, p) => a + p.pct * p.stat.weight, 0) / total) * 100);
-      return { card: c, rating, parts, n: group.length };
+      const score = Math.round((parts.reduce((a, p) => a + p.pct * p.stat.weight, 0) / total) * 100);
+      return { card: c, score, rating: 50 + Math.round(score / 2), parts, n: group.length };
     });
-    return rated.sort((a, b) => b.rating - a.rating || b.card.totalSeconds - a.card.totalSeconds);
+    rated.sort((a, b) => b.score - a.score || b.card.totalSeconds - a.card.totalSeconds);
+    rated.forEach((r, i) => { r.place = i + 1; });
+    return rated;
   }
 
   // --- Formatting -----------------------------------------------------------
@@ -253,12 +255,12 @@
 
   const ICONS = {
     Tank: '<path d="M32 10 50 17v14c0 11-7.5 19-18 23-10.5-4-18-12-18-23V17Z"/>',
-    DPS: '<circle cx="32" cy="32" r="14" fill="none" stroke-width="5"/><path d="M32 8v14M32 42v14M8 32h14M42 32h14" stroke-width="5"/>',
+    DPS: '<path stroke="none" transform="scale(2.667)" d="M4 21V9c0-2.5 1-4.5 2-6 1 1.5 2 3.5 2 6v12H4ZM10 21V9c0-2.5 1-4.5 2-6 1 1.5 2 3.5 2 6v12h-4ZM16 21V9c0-2.5 1-4.5 2-6 1 1.5 2 3.5 2 6v12h-4Z"/>',  // three bullets, as in the app
     Support: '<path d="M26 12h12v14h14v12H38v14H26V38H12V26h14Z"/>',
   };
 
   window.KabaHeroes = {
     buildCards: buildAll, roleOf, fmt, unit, duration, monogram, poolName, ICONS, TIERS, STATS,
-    MIN_SECONDS, MIN_POOL, LEGENDARY, EPIC, KEY_STATS, MIN_TOTAL, TOP, ROLE_STATS, roleLeaders,
+    MIN_SECONDS, MIN_POOL, KEY_STATS, MIN_TOTAL, TOP, ROLE_STATS, roleLeaders,
   };
 })();

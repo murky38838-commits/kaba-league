@@ -1,32 +1,50 @@
-// Team crests: a generated badge for every team (shield shape, colour pair and
+// Team crests: a generated badge for every team (shield shape, colours and
 // emblem), so each team has its own look without anyone drawing a logo.
-// The emblem is picked from words in the team name where one fits ("Ember" ->
-// flame, "Night" -> moon), otherwise from the team id. Colours are spread so
-// teams in the same tier never share a palette.
+// The emblem and colours are picked from words in the team name where one fits
+// ("Ember" -> a red flame, "Cobalt" -> blue), otherwise from the team id.
+// Teams in the same tier always get colours that are easy to tell apart.
+// After changing anything here, run scripts/make_crest_parts.py for Kaba Bot's copy.
 // To use a real logo instead, set teamLogos in js/config.js.
 (function () {
   "use strict";
   const cfg = window.KABA_CONFIG || {};
 
-  // Vibrant colour pairs: [main, accent]. Main is the badge colour and the
-  // team's theme colour on the team view; accent is the trim and emblem glow.
+  // Colours: [main, accent, ink]. Main is the badge colour and the team's theme
+  // colour, accent is the trim, and ink is the emblem (dark on light badges).
+  // Any two of the first KITS are clearly different from each other, even as two
+  // laser beams meeting. The rest are only for tiers with more teams than that.
+  const KITS = 11;
   const PALETTES = [
-    ["#ff5a36", "#ffd166"], // ember
-    ["#7b5cff", "#59e1ff"], // violet / cyan
-    ["#00c2a8", "#d4ff5a"], // teal / lime
-    ["#ff3d8b", "#ffc2e0"], // magenta
-    ["#2f8bff", "#ffe066"], // royal / gold
-    ["#ffb000", "#ff4f4f"], // amber / red
-    ["#3ddc84", "#0e6b5c"], // green
-    ["#b24bf3", "#ff8a3d"], // purple / orange
-    ["#ff6f3c", "#4cc9f0"], // orange / sky
-    ["#00b4ff", "#ff4fd8"], // electric
-    ["#e63946", "#f1faee"], // crimson / white
-    ["#20c997", "#7048e8"], // jade / indigo
-    ["#f72585", "#4361ee"], // neon pink / blue
-    ["#ffd23f", "#3a86ff"], // yellow / blue
-    ["#9ef01a", "#007f5f"], // acid green
-    ["#ff9e00", "#9d4edd"], // tangerine / violet
+    ["#f0203c", "#ffd98a", "#ffffff"], // crimson
+    ["#ff8f1f", "#fff3c9", "#1d1206"], // orange
+    ["#ffe14d", "#ff7a00", "#1f1500"], // gold
+    ["#7ee82f", "#f3ffb8", "#0c1f05"], // lime
+    ["#0f9148", "#a9ff7a", "#ffffff"], // forest
+    ["#22dccb", "#2f6bff", "#04201f"], // mint
+    ["#2388e6", "#a6ecff", "#ffffff"], // ocean
+    ["#8b4dff", "#63f0ff", "#ffffff"], // violet
+    ["#ffa6e8", "#a321e8", "#2a0a24"], // orchid
+    ["#e01fae", "#ffd23f", "#ffffff"], // magenta
+    ["#e9eef8", "#5b7cff", "#141a2c"], // silver
+    ["#b5432a", "#ffb37a", "#ffffff"], // rust
+    ["#5c6b8f", "#c8d6ff", "#ffffff"], // slate
+    ["#c9a227", "#3a2a00", "#1a1300"], // brass
+    ["#3f51d8", "#ffb3f1", "#ffffff"], // indigo
+    ["#7fb7a4", "#0d5a4c", "#06201a"], // sage
+  ];
+  // Words that suggest one of those colours, by its place in the list
+  const TINTS = [
+    [/ember|fire|flame|inferno|phoenix|blood|crimson|ruby|scarlet|\bred\b|dragon/, 0],
+    [/copper|orange|amber|rust|blaze|burn|autumn|\bfox|tiger/, 1],
+    [/gold|\bsun|solar|lantern|static|spark|volt|bolt|lightning|honey|\bbee|king|crown/, 2],
+    [/lime|acid|toxic|venom|lucky|clover/, 3],
+    [/moss|forest|emerald|jade|pine|leaf|green|jungle|swamp|viper/, 4],
+    [/mint|teal|turquoise|gale|wind|breeze|lagoon|mist/, 5],
+    [/cobalt|blue|azure|sapphire|tide|wave|ocean|\bsea|surf|river|rain|glacier/, 6],
+    [/night|shadow|void|violet|purple|cosmic|nova|galaxy|dusk|eclipse|storm/, 7],
+    [/pink|rose|blossom|cherry|candy|petal/, 8],
+    [/magenta|neon|velvet|royal|queen/, 9],
+    [/iron|steel|silver|ghost|white|paper|snow|frost|\bice|moon|lunar|wolf/, 10],
   ];
 
   // Shapes drawn in a 100x110 box.
@@ -90,26 +108,30 @@
     return h >>> 0;
   }
 
-  // Assign every team a palette, spreading colours within each tier.
+  // Give every team its look. Oldest teams choose first, so nobody's colours
+  // change when a new team joins their tier.
   let assigned = null;
   function assign(teams) {
     assigned = new Map();
-    const byTier = new Map();
-    teams.slice().sort((a, b) => a.id.localeCompare(b.id)).forEach((t) => {
-      const tier = t.tier || "";
-      if (!byTier.has(tier)) byTier.set(tier, new Set());
-      const used = byTier.get(tier);
-      let i = hash(t.id) % PALETTES.length;
-      for (let n = 0; n < PALETTES.length && used.has(i); n++) i = (i + 1) % PALETTES.length;
+    const taken = new Map(); // tier -> the palettes its teams already have
+    const age = (t) => `${t.createdAt || ""} ${t.id}`;
+    teams.slice().sort((a, b) => (age(a) < age(b) ? -1 : 1)).forEach((t) => {
+      const tier = t.tier || "", h = hash(t.id), words = t.name.toLowerCase();
+      if (!taken.has(tier)) taken.set(tier, new Set());
+      const used = taken.get(tier);
+      const next = (from, n) => { for (let k = 0; k < n; k++) { const i = from + ((h + k) % n); if (!used.has(i)) return i; } return -1; };
+      const tint = TINTS.find(([re, i]) => re.test(words) && !used.has(i));
+      let i = tint ? tint[1] : next(0, KITS);
+      if (i < 0) i = next(KITS, PALETTES.length - KITS);
+      if (i < 0) i = h % KITS;
       used.add(i);
-      const h = hash(t.id + "#shape");
-      const words = t.name.toLowerCase();
+      const s = hash(t.id + "#shape");
       const kw = KEYWORDS.find(([re]) => re.test(words));
       assigned.set(t.id, {
         colors: PALETTES[i],
-        shape: SHAPES[h % SHAPES.length],
-        emblem: kw ? kw[1] : FALLBACK[(h >>> 4) % FALLBACK.length],
-        stripes: (h >>> 8) % 3,
+        shape: SHAPES[s % SHAPES.length],
+        emblem: kw ? kw[1] : FALLBACK[(s >>> 4) % FALLBACK.length],
+        stripes: (s >>> 8) % 3,
       });
     });
   }
@@ -128,7 +150,7 @@
     const cls = `crest${opts.cls ? " " + opts.cls : ""}`;
     if (logo) return `<img class="${cls}" src="${String(logo).replace(/"/g, "&quot;")}" alt="" loading="lazy">`;
     const L = look(team);
-    const [main, accent] = L.colors;
+    const [main, accent, ink] = L.colors;
     const id = `cr-${team.id.replace(/[^a-z0-9-]/gi, "")}-${opts.uid || "x"}${++count}`;
     const stripes = [
       `<path d="M-10 70 110 -10v14L-10 84Z" fill="#fff" opacity=".12"/>`,
@@ -141,7 +163,7 @@
           <linearGradient id="${id}-g" x1="0" y1="0" x2=".4" y2="1">
             <stop offset="0" stop-color="${accent}" stop-opacity=".55"/>
             <stop offset=".35" stop-color="${main}"/>
-            <stop offset="1" stop-color="#0b0f19" stop-opacity=".85"/>
+            <stop offset="1" stop-color="#0b0f19" stop-opacity="${ink === "#ffffff" ? ".7" : ".3"}"/>
           </linearGradient>
           <clipPath id="${id}-c"><path d="${L.shape}"/></clipPath>
         </defs>
@@ -152,7 +174,7 @@
         </g>
         <path d="${L.shape}" fill="none" stroke="${accent}" stroke-width="4"/>
         <path d="${L.shape}" fill="none" stroke="#0b0f19" stroke-opacity=".35" stroke-width="1.5" transform="translate(50 55) scale(.86) translate(-50 -55)"/>
-        <g transform="translate(23 25) scale(.84)" fill="#fff" style="filter:drop-shadow(0 0 4px ${accent})">${EMBLEMS[L.emblem]}</g>
+        <g transform="translate(23 25) scale(.84)" fill="${ink}"${ink === "#ffffff" ? ` style="filter:drop-shadow(0 0 4px ${accent})"` : ""}>${EMBLEMS[L.emblem]}</g>
       </svg>`;
   }
 

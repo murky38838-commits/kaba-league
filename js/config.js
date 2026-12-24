@@ -17,6 +17,9 @@ window.KABA_CONFIG = {
   tagline: "Overwatch community league",
   logo: "assets/logo.svg", // swap for your own logo file (square works best)
 
+  // The league app's web address. Leave "" to hide the links to it.
+  appUrl: "https://kaba-bot-production.up.railway.app",
+
   // Optional: shown as a "Join the Discord" button when set.
   discordInvite: "",
 

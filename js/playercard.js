@@ -1,16 +1,16 @@
 // Player card pieces shared by the team view and Leaderboards: hero pictures,
-// the animated top-10 effects, and the full stats card.
+// the flames for the best three in each role and tier, and the full stats card.
 (function () {
   "use strict";
-  const { esc } = window.KabaUI;
+  const { esc, nm } = window.KabaUI;
   const H = window.KabaHeroes;
   const cfg = window.KABA_CONFIG || {};
   const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ROLE_NAMES = { Tank: "Tank", DPS: "Damage", Support: "Support" };
   const FX = {
-    inferno: { label: "Inferno", icon: "♛", text: "#1 in tier" },
-    blaze: { label: "Blaze", icon: "🔥", text: "Top 3 in tier" },
-    charged: { label: "Charged", icon: "⚡", text: "Top 10 in tier" },
+    inferno: { label: "Inferno", icon: "♛", place: "1st", text: "the best rated" },
+    blaze: { label: "Blaze", icon: "🔥", place: "2nd", text: "the second best" },
+    charged: { label: "Charged", icon: "⚡", place: "3rd", text: "the third best" },
   };
   const HEX = '<polygon points="50,3 93,27 93,73 50,97 7,73 7,27"/>';
 
@@ -59,30 +59,36 @@
     return `<img class="${cls}" src="${esc(pattern.replace("{hero}", slug(hero)))}" alt="" style="--focus:${focusOf(hero)}" onerror="this.remove()">`;
   }
 
+  // The hero on someone's card: the one they play most, or their favourite until they've played
+  const heroOf = (c) => (c && (c.main ? c.main.hero : c.player.hero)) || "";
+
+  // Where their rating puts them in their role and tier, and the stats they stand out for
   function honoursBlock(c) {
-    if (!c.honours || !c.honours.length) return "";
-    const f = FX[c.fx];
-    return `
-      <div class="tv-honours fx-${c.fx}">
-        <div class="tv-honours-head"><span aria-hidden="true">${f.icon}</span> ${f.label} · ${f.text}</div>
-        <ul>${c.honours.slice(0, 3).map((h) => `
-          <li><b>#${h.rank}</b><span>${esc(h.stat.label)}</span><small>${H.fmt(h.stat, h.value)} per 10 min · of ${h.n}</small></li>`).join("")}</ul>
-      </div>`;
+    const p = c.player, r = c.rated, f = FX[c.fx], tops = (c.honours || []).slice(0, 3);
+    return `${r ? `
+      <div class="tv-standing${f ? ` fx-${c.fx}` : ""}">
+        <b class="tv-rated">${r.rating}<small>Rating</small></b>
+        <span><b>#${r.place} ${esc((ROLE_NAMES[p.role] || p.role).toLowerCase())}${p.tier ? ` in ${esc(p.tier)}` : ""}</b>
+          <small>${f ? `<span aria-hidden="true">${f.icon}</span> ${f.label}: ${f.text} of ${r.n}` : `of ${r.n} rated`}</small></span>
+      </div>` : ""}${tops.length ? `
+      <ul class="tv-tops">${tops.map((h) => `
+        <li title="${H.fmt(h.stat, h.value)} per 10 minutes, out of ${h.n}"><b${h.rank === 1 ? ' class="gold"' : ""}>#${h.rank}<i>of ${h.n}</i></b><small>${esc(h.stat.label)}</small></li>`).join("")}</ul>` : ""}`;
   }
 
   // The full stats card for one player.
   function statCard(c, captainId, opts = {}) {
     const p = c.player;
-    const tier = p.tier ? `<span class="tv-tier">${esc(p.tier)}</span>` : "";
-    const captain = p.id === captainId ? '<span class="tv-cap">Captain</span>' : "";
-    const titleTag = opts.titleId ? ` id="${opts.titleId}"` : "";
+    const hero = heroOf(c), role = c.role || p.role;
+    // opts.open: it's in the pop-up, which has their name at the top already
+    const who = `
+        ${opts.open ? "" : `${p.tier || p.id === captainId ? `<div class="tv-kicker">${esc(p.tier || "")}${p.id === captainId ? ' <span class="tv-cap">Captain</span>' : ""}</div>` : ""}
+        <h2 class="tv-name name" data-fit="26">${nm(p.name)}</h2>`}
+        <div class="tv-plays"><span class="lb-role-icon">${roleIcon(role)}</span>${[ROLE_NAMES[role] || role, hero].filter(Boolean).map(esc).join(" · ")}${opts.open && p.id === captainId ? ' <span class="tv-cap">Captain</span>' : ""}</div>`;
     if (!c.main) {
       return `
-        <div class="tv-card-in pop">
-          <div class="tv-kicker">${esc(ROLE_NAMES[p.role] || p.role || "Player")} ${tier}</div>
-          <h2 class="tv-hero"${titleTag}>${esc(p.name)}</h2>
-          <div class="tv-player">${esc(p.battletag)} ${captain}</div>
-          <p class="tv-desc">No match stats yet. This card fills in once ${esc(p.name)}'s matches have been logged.</p>
+        <div class="tv-card-in pop">${who}
+          <p class="tv-desc">${esc(p.battletag)}</p>
+          <p class="tv-desc">${hero ? `${esc(hero)} is their favourite hero. ` : ""}Their stats show here after their first match.</p>
         </div>`;
     }
     const share = c.totalSeconds ? Math.round((c.main.seconds / c.totalSeconds) * 100) : 0;
@@ -107,9 +113,6 @@
           <div class="tv-best-rank">${rankText}</div>
         </div>`;
     }
-    const meter = c.score == null ? "" : `
-      <div class="tv-meter"><span>Performance</span><b>${c.score}</b>
-        <div class="tv-bar" role="img" aria-label="Performance ${c.score} out of 100"><span style="width:${c.score}%"></span></div></div>`;
     const lines = c.lines.map((l) => `
       <li${l === c.best ? ' class="is-best"' : ""}>
         <span class="tv-s-label">${esc(l.stat.label)}${l.stat.lower ? '<small> (lower is better)</small>' : ""}</span>
@@ -119,15 +122,11 @@
       </li>`).join("");
 
     return `
-      <div class="tv-card-in pop">
-        <div class="tv-kicker">${esc(ROLE_NAMES[c.role] || c.role || "Hero")} ${tier}</div>
-        <h2 class="tv-hero"${titleTag}>${esc(c.main.hero)}</h2>
-        <div class="tv-player">${esc(p.name)} ${captain}</div>
-        <p class="tv-desc">${esc(p.name)} has played ${H.duration(c.main.seconds)} on ${esc(c.main.hero)}, ${share}% of their match time.</p>
-        <div class="tv-pools">${pool}</div>
+      <div class="tv-card-in pop">${who}
         ${honoursBlock(c)}
+        <p class="tv-desc">${H.duration(c.main.seconds)} on ${esc(c.main.hero)}, ${share}% of their match time.</p>
+        <div class="tv-pools">${pool}</div>
         ${bestHTML}
-        ${meter}
         <details class="tv-all"${opts.open ? " open" : ""}>
           <summary>All ${esc(c.main.hero)} stats</summary>
           <ul class="tv-stats">${lines}</ul>
@@ -171,7 +170,7 @@
     function draw() {
       const { card: c, team, tier, rating, href } = get(ids[at]);
       const p = c.player;
-      const hero = c.main ? c.main.hero : "";
+      const hero = heroOf(c);
       const colors = team && Crest ? Crest.colors(team) : null;
       dlg.dataset.role = c.role || p.role || "";
       dlg.style.cssText = colors ? `--team:${colors[0]};--team2:${colors[1]}` : "";
@@ -182,7 +181,7 @@
           <div class="lb-dialog-head">
             ${team && Crest ? Crest.svg(team, { cls: "lb-dialog-crest", uid: "dl" }) : ""}
             <div class="lb-dialog-who"><div class="tv-kicker">${team ? esc(team.name) : "No team"}${tier ? ` · ${esc(tier)}` : ""}</div>
-              <div class="lb-dialog-name" id="lb-dialog-name">${esc(p.name)}</div></div>
+              <div class="lb-dialog-name name" id="lb-dialog-name" data-fit="22">${nm(p.name)}</div></div>
             ${href ? `<a class="btn btn-ghost" href="${esc(href)}">View team →</a>` : ""}
           </div>
           <div class="lb-dialog-body">${statCard(c, team && team.captainId, { open: true })}${rating || ""}</div>
@@ -209,5 +208,5 @@
   const PHONE = matchMedia("(max-width: 760px)");
 
   window.KabaCard = {
-    openDialog, ratingBlock, isPhone: () => PHONE.matches, addFilters, fxLayer, FX, HEX, ROLE_NAMES, roleIcon, slug, heroArt, fullArt, focusOf, honoursBlock, statCard, REDUCED };
+    openDialog, ratingBlock, isPhone: () => PHONE.matches, addFilters, fxLayer, FX, HEX, ROLE_NAMES, roleIcon, slug, heroOf, heroArt, fullArt, focusOf, statCard, REDUCED };
 })();
