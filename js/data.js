@@ -22,6 +22,9 @@
   // Overwatch game-mode types (keep in step with MAP_MODES in league/schema.py).
   const MODES = ["Control", "Escort", "Hybrid", "Push", "Flashpoint", "Clash"];
 
+  // What a knockout match has as its week. Those don't count in the table (keep in step with league/bracket.py).
+  const KNOCKOUT = /^(second bracket )?(round of \d+|((upper|lower|grand) )?(quarter-|semi-)?finals?|grand final rematch|third place|(upper|lower) round \d+)(?=$|,| \d)/i;
+
   // RFC 4180 CSV parser: handles quoted fields, commas, quotes and newlines.
   function parseCSV(text) {
     const rows = [];
@@ -179,6 +182,7 @@
     const maps = (raw.maps || [])
       .filter((m) => m.match_id)
       .map((m) => ({ matchId: m.match_id, number: parseInt(m.map_number, 10) || 0, mode: m.mode, winnerId: m.winner_team_id || "" }));
+    const knockouts = new Map((raw.fixtures || []).filter((f) => f.match_id && KNOCKOUT.test((f.week || "").trim())).map((f) => [f.match_id, f.week.trim()]));
     const matches = (raw.matches || [])
       .filter((m) => m.match_id)
       .map((m) => {
@@ -199,6 +203,7 @@
           winnerId,
           tiebreak: !!m.tiebreak_winner_id && score1 === score2,
           note: m.note || "",
+          knockout: knockouts.get(m.match_id) || "", // which round, like Quarter-final 1
           maps: own,
           score1,
           score2,
@@ -210,7 +215,7 @@
       team: t, played: 0, wins: 0, losses: 0, mapWins: 0, mapDraws: 0, mapLosses: 0,
       byMode: Object.fromEntries(MODES.map((mode) => [mode, [0, 0, 0]])),
     }]));
-    matches.forEach((m) => {
+    matches.filter((m) => !m.knockout).forEach((m) => {
       [m.team1.id, m.team2.id].forEach((side) => {
         const r = records.get(side);
         if (!r) return;
@@ -261,8 +266,8 @@
       .filter((f) => f.fixture_id && teamById.has(f.team1_id) && teamById.has(f.team2_id))
       .map((f) => {
         const status = (f.status || "scheduled").toLowerCase();
-        const team1 = teamById.get(f.team1_id);
-        return { id: f.fixture_id, week: f.week || "", team1, team2: teamById.get(f.team2_id), tier: team1.tier,
+        const team1 = teamById.get(f.team1_id), team2 = teamById.get(f.team2_id);
+        return { id: f.fixture_id, week: f.week || "", team1, team2, tier: team1.tier === team2.tier ? team1.tier : "",
           start: start(f.starts_at), status, open: status === "scheduled", matchId: f.match_id || "", note: f.note || "",
           watch: STREAMS.test(f.watch_url || "") ? f.watch_url : "" };
       });

@@ -45,7 +45,7 @@
       const s = [p.toString(), MODE].filter(Boolean).join("&");
       history.replaceState(null, "", `fixtures.html${s ? `?${s}` : ""}`);
 
-      const games = P.ahead(m).filter((f) => (team ? f.team1.id === team.id || f.team2.id === team.id : !tier || f.tier === tier));
+      const games = P.ahead(m).filter((f) => (team ? f.team1.id === team.id || f.team2.id === team.id : !tier || f.team1.tier === tier || f.team2.tier === tier));
       const next = games.find((f) => f.start);
       const options = m.teams.filter((t) => !tier || t.tier === tier);
       root.innerHTML = `

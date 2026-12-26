@@ -46,7 +46,7 @@
   // A finished match: the winners in their colours, the losers faded.
   function result(x, more = "") {
     const left = x.winnerId === x.team1.id;
-    const about = [x.team1.tier, x.playedAt && date(x.playedAt), x.tiebreak && "won on a tiebreak", x.note].filter(Boolean);
+    const about = [x.knockout || (x.team1.tier === x.team2.tier && x.team1.tier), x.playedAt && date(x.playedAt), x.tiebreak && "won on a tiebreak", x.note].filter(Boolean);
     return `
       <li class="fx-row res${left ? "" : " right"}" style="--w:${C.colors(left ? x.team1 : x.team2)[0]}">
         ${side(x.team1, left ? "left" : "left lost")}<b class="fx-mid">${x.score1} - ${x.score2}</b>${side(x.team2, left ? "right lost" : "right")}
