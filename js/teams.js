@@ -1,7 +1,7 @@
 // Teams: every tier's teams by their crests, in the order of its table.
 (function () {
   "use strict";
-  const { esc } = window.KabaUI;
+  const { esc, app } = window.KabaUI;
   const P = window.KabaParts;
   const C = window.KabaCrest;
 
@@ -22,7 +22,8 @@
     const tiers = P.tiersOf(m), groups = m.teams.some((t) => !t.tier) ? tiers.concat("") : tiers;
     root.innerHTML = `
       <h1 class="page-title">Teams</h1>
-      <p class="page-sub">${m.teams.length ? `${P.plural(m.teams.length, "team")}${tiers.length > 1 ? ` in ${tiers.length} tiers` : ""}. Pick one for its players, best map and stats.` : "Teams show here as soon as an admin has set them up."}</p>
+      <p class="page-sub">${m.teams.length ? `${P.plural(m.teams.length, "team")}${tiers.length > 1 ? ` in ${tiers.length} tiers` : ""}. Pick one for its players, best map and stats.` : "Nobody has set up a team yet, so yours could be the first."}</p>
+      ${app() ? `<p class="page-go"><a class="btn btn-ghost" href="${esc(app("newteam"))}">Set up a team</a></p>` : ""}
       ${groups.map((tier) => {
         const table = m.standings.filter((r) => (r.team.tier || "") === tier);
         return `<section class="part">${groups.length > 1 || tier ? `<h2>${esc(tier || "Not in a tier yet")}</h2>` : ""}

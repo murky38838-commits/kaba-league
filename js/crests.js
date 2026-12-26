@@ -3,8 +3,8 @@
 // The emblem and colours are picked from words in the team name where one fits
 // ("Ember" -> a red flame, "Cobalt" -> blue), otherwise from the team id.
 // Teams in the same tier always get colours that are easy to tell apart.
+// A team with its own logo shows that instead, and gets colours to go with it.
 // After changing anything here, run scripts/make_crest_parts.py for Kaba Bot's copy.
-// To use a real logo instead, set teamLogos in js/config.js.
 (function () {
   "use strict";
   const cfg = window.KABA_CONFIG || {};
@@ -120,8 +120,9 @@
       if (!taken.has(tier)) taken.set(tier, new Set());
       const used = taken.get(tier);
       const next = (from, n) => { for (let k = 0; k < n; k++) { const i = from + ((h + k) % n); if (!used.has(i)) return i; } return -1; };
-      const tint = TINTS.find(([re, i]) => re.test(words) && !used.has(i));
-      let i = tint ? tint[1] : next(0, KITS);
+      const suits = (t.logo || "").split("-").slice(1).map(Number); // the colours that go with their logo, best one first
+      const suit = suits.find((x) => PALETTES[x] && !used.has(x)), tint = TINTS.find(([re, x]) => re.test(words) && !used.has(x));
+      let i = suit !== undefined ? suit : tint ? tint[1] : next(0, KITS);
       if (i < 0) i = next(KITS, PALETTES.length - KITS);
       if (i < 0) i = h % KITS;
       used.add(i);
@@ -143,15 +144,30 @@
 
   function colors(team) { return look(team).colors; }
 
-  // The badge as inline SVG. size is the CSS width; the height follows.
-  let count = 0;
+  // A team's logo, or the badge we draw for it. The logos are in the league app;
+  // if it can't send one, the badge takes its place. cls sets the width, and the height follows.
+  const APP = (cfg.appUrl || "").replace(/\/+$/, ""), logos = new Map(), missing = new Set();
   function svg(team, opts = {}) {
-    const logo = cfg.teamLogos && cfg.teamLogos[team.id];
-    const cls = `crest${opts.cls ? " " + opts.cls : ""}`;
-    if (logo) return `<img class="${cls}" src="${String(logo).replace(/"/g, "&quot;")}" alt="" loading="lazy">`;
+    const key = (team.logo || "").split("-")[0], cls = `crest${opts.cls ? " " + opts.cls : ""}`;
+    const at = `${encodeURIComponent(team.id)}.png?v=${encodeURIComponent(key)}`;
+    if (!APP || !key || missing.has(at)) return badge(team, cls);
+    logos.set(at, team);
+    return `<img class="${cls}" src="${APP}/crest/${at}" data-logo="${at}" width="100" height="110" alt="">`;
+  }
+  if (typeof document !== "undefined") {
+    document.addEventListener("error", (e) => {
+      const at = e.target.dataset && e.target.dataset.logo;
+      if (!logos.has(at)) return;
+      missing.add(at);
+      e.target.outerHTML = badge(logos.get(at), e.target.className);
+    }, true);
+  }
+
+  let count = 0;
+  function badge(team, cls) {
     const L = look(team);
     const [main, accent, ink] = L.colors;
-    const id = `cr-${team.id.replace(/[^a-z0-9-]/gi, "")}-${opts.uid || "x"}${++count}`;
+    const id = `cr-${team.id.replace(/[^a-z0-9-]/gi, "")}-${++count}`;
     const stripes = [
       `<path d="M-10 70 110 -10v14L-10 84Z" fill="#fff" opacity=".12"/>`,
       `<path d="M-10 40h120v10H-10Zm0 18h120v4H-10Z" fill="#fff" opacity=".10"/>`,

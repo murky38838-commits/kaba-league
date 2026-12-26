@@ -26,7 +26,7 @@
   }
 
   // A link into the league app, or "" without one. page: a screen it opens at
-  // (predict, fantasy, tables, checks, next, how, or match with an id).
+  // (predict, fantasy, tables, checks, next, how, newteam, or match with an id).
   function app(page, id) {
     if (!cfg.appUrl) return "";
     return `${cfg.appUrl.replace(/\/+$/, "")}/${page ? `?page=${page}${id ? `&id=${encodeURIComponent(id)}` : ""}` : ""}`;

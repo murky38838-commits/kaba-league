@@ -1,16 +1,16 @@
-team_id,team_name,captain_discord_id,created_at,tier
-ember-owls,Ember Owls,300000000000000000,2026-10-25T12:00:00Z,Tier 2
-night-shift,Night Shift,300000000000063352,2026-10-25T12:00:00Z,Tier 2
-tidecallers,Tidecallers,300000000000126704,2026-10-25T12:00:00Z,Tier 2
-payload-pals,Payload Pals,300000000000190056,2026-10-25T12:00:00Z,Tier 2
-iron-lanterns,Iron Lanterns,300000000000253408,2026-10-25T12:00:00Z,Tier 2
-static-foxes,Static Foxes,300000000000316760,2026-10-25T12:00:00Z,Tier 3
-cobalt-crows,Cobalt Crows,300000000000380112,2026-10-25T12:00:00Z,Tier 3
-hollow-peaks,Hollow Peaks,300000000000443464,2026-10-25T12:00:00Z,Tier 3
-gale-runners,Gale Runners,300000000000506816,2026-10-25T12:00:00Z,Tier 3
-copper-kites,Copper Kites,300000000000570168,2026-10-25T12:00:00Z,Tier 3
-moss-giants,Moss Giants,300000000000633520,2026-10-25T12:00:00Z,Tier 4
-lucky-sevens,Lucky Sevens,300000000000696872,2026-10-25T12:00:00Z,Tier 4
-paper-tigers,Paper Tigers,300000000000760224,2026-10-25T12:00:00Z,Tier 4
-velvet-storm,Velvet Storm,300000000000823576,2026-10-25T12:00:00Z,Tier 4
-quiet-engines,Quiet Engines,300000000000886928,2026-10-25T12:00:00Z,Tier 4
+team_id,team_name,captain_discord_id,created_at,tier,logo
+ember-owls,Ember Owls,300000000000000000,2026-10-25T12:00:00Z,Tier 2,
+night-shift,Night Shift,300000000000063352,2026-10-25T12:00:00Z,Tier 2,
+tidecallers,Tidecallers,300000000000126704,2026-10-25T12:00:00Z,Tier 2,
+payload-pals,Payload Pals,300000000000190056,2026-10-25T12:00:00Z,Tier 2,
+iron-lanterns,Iron Lanterns,300000000000253408,2026-10-25T12:00:00Z,Tier 2,
+static-foxes,Static Foxes,300000000000316760,2026-10-25T12:00:00Z,Tier 3,
+cobalt-crows,Cobalt Crows,300000000000380112,2026-10-25T12:00:00Z,Tier 3,
+hollow-peaks,Hollow Peaks,300000000000443464,2026-10-25T12:00:00Z,Tier 3,
+gale-runners,Gale Runners,300000000000506816,2026-10-25T12:00:00Z,Tier 3,
+copper-kites,Copper Kites,300000000000570168,2026-10-25T12:00:00Z,Tier 3,
+moss-giants,Moss Giants,300000000000633520,2026-10-25T12:00:00Z,Tier 4,
+lucky-sevens,Lucky Sevens,300000000000696872,2026-10-25T12:00:00Z,Tier 4,
+paper-tigers,Paper Tigers,300000000000760224,2026-10-25T12:00:00Z,Tier 4,
+velvet-storm,Velvet Storm,300000000000823576,2026-10-25T12:00:00Z,Tier 4,
+quiet-engines,Quiet Engines,300000000000886928,2026-10-25T12:00:00Z,Tier 4,

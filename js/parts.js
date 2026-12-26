@@ -164,13 +164,13 @@
   // ---- Joining ---------------------------------------------------------------------
   // The three steps to playing. m: the league, once it has loaded.
   function steps(m) {
-    const link = app(), needs = m ? m.prereqs.filter((p) => p.required) : [];
+    const link = app(), needs = m ? m.prereqs.filter((p) => p.required) : [], to = (page, text) => (link ? `<a href="${esc(app(page))}">${text}</a>` : text);
     return `
       <ol class="join">
         <li><h3>Sign up</h3><p>Open ${link ? `the <a href="${esc(link)}">league app</a>` : "the league app"}, sign in with Discord, and add your BattleTag, main role and favourite hero.</p></li>
         <li><h3>Get checked</h3><p>An admin confirms a few things before your first match. Your ranks decide which tier you play in.</p>
           ${needs.length ? `<ul class="needs">${needs.map((p) => `<li>${esc(p.name)}</li>`).join("")}</ul>` : ""}</li>
-        <li><h3>Find a team</h3><p>List yourself as a free agent, and captains can invite you. Already got a full team? Ask an admin to set it up.</p></li>
+        <li><h3>Get a team</h3><p>${to("newteam", "Set one up")} with a name and a logo, then send your friends a link to join. Or list yourself as a free agent, and captains can invite you.</p></li>
       </ol>`;
   }
 

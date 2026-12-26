@@ -68,7 +68,7 @@
         ${list.length ? `<ul class="ra-grid">${list.map((a) => { const c = byId.get(a.player.id); return card(a, c, rate(c)); }).join("")}</ul>`
           : `<section class="panel"><p class="empty">${m.freeAgents.length ? "Nobody matches that right now." : "Nobody is looking for a team right now."}</p></section>`}
         <section class="panel ra-join" id="add"><h2>Looking for a team?</h2>
-          <p>Add yourself in the league app, or with <code>/free-agent</code> in Discord. Your name, roles, rank, tier, stats and what you write will be public. Captains can invite you to their team, and joining one takes you off the list.</p>
+          <p>Add yourself in the league app, or with <code>/free-agent</code> in Discord. Your name, roles, rank, tier, stats and what you write will be public. Captains can invite you to their team, and joining one takes you off the list.${app() ? ` Got friends to play with? <a href="${esc(app("newteam"))}">Set up your own team</a>.` : ""}</p>
           ${app() ? `<a class="btn" href="${esc(app())}">Open the league app</a>` : cfg.discordInvite ? `<a class="btn" href="${esc(cfg.discordInvite)}" target="_blank" rel="noopener">Join the Discord</a>` : ""}</section>`;
       const pick = (attr, key) => root.querySelectorAll(`[data-${attr}]`).forEach((b) => b.addEventListener("click", () => {
         show[key] = b.getAttribute(`data-${attr}`);
