@@ -1,4 +1,4 @@
 prereq_id,name,description,how_to_complete,required,active,proof
-discord,Joined the Discord,Member of the Kaba League Discord server.,Join via the invite link in #welcome.,TRUE,TRUE,none
+discord,Joined the Discord,You're in the league's Discord server.,Join the league's Discord server. Kaba Bot ticks this off by itself.,TRUE,TRUE,none
 ranks,Wins and rank,"Your wins show you know the game, and your highest rank sets how many points you're worth.","Send a screenshot of your Career Profile for each of the last four Overwatch seasons, set to role queue.",TRUE,TRUE,rank
 rules,Read the rules,Agreed to the league rules.,"React with ✅ in #rules, then tell an admin.",FALSE,TRUE,none

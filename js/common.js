@@ -48,7 +48,8 @@
       ${link(esc(app()), "League app")}
       ${link(esc(cfg.discordInvite || ""), "Discord", ' target="_blank" rel="noopener"')}
       ${link(href("prerequisites.html"), "How to join")}
-      ${link(href("numbers.html"), "League numbers", active === "numbers" ? ' aria-current="page"' : "")}</nav>`;
+      ${link(href("numbers.html"), "League numbers", active === "numbers" ? ' aria-current="page"' : "")}
+      ${link(href("privacy.html"), "Privacy", active === "privacy" ? ' aria-current="page"' : "")}</nav>`;
   }
 
   // Says so when the league on show is made up.
@@ -66,18 +67,30 @@
 
   // active: this page's key in NAV. title: for a page that isn't there.
   // shell(content): draws what can be shown before the data arrives.
-  // render(model, content): draws the page, again after each refresh.
+  // render(model, content): draws the page, again after each refresh. Without it
+  // the page is as it's written in its file, and doesn't wait for the league.
   function page({ active, title, shell, render }) {
     const league = cfg.leagueName || "League", name = title || (NAV.find((n) => n[0] === active) || [])[2];
     document.title = active === "home" ? league : `${name} · ${league}`;
     const head = document.getElementById("site-header");
     head.querySelector(".wrap").innerHTML = header(active);
-    head.insertAdjacentHTML("afterend", `<div id="notice">${notice()}</div>`);
+    if (render) head.insertAdjacentHTML("afterend", `<div id="notice">${notice()}</div>`);
     const foot = document.querySelector("footer");
     if (foot) foot.insertAdjacentHTML("afterbegin", footer(active));
     // On small phones the menu scrolls sideways: make sure this page's tab is in view.
     const nav = head.querySelector(".nav"), here = nav.querySelector('[aria-current="page"]');
     if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+    // Phones keep only the menu on screen when scrolling; sticky bars sit under it.
+    const measure = () => {
+      const set = (k, v) => document.documentElement.style.setProperty(k, `${v}px`);
+      set("--head-h", head.offsetHeight);
+      set("--nav-h", nav.offsetHeight);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    if (document.fonts) document.fonts.ready.then(measure);
+    if (!render) return;
+
     const main = document.getElementById("main");
     const content = document.getElementById("content");
     content.insertAdjacentHTML("afterend", `
@@ -111,16 +124,6 @@
         main.removeAttribute("aria-busy");
       }
     }
-
-    // Phones keep only the menu on screen when scrolling; sticky bars sit under it.
-    const measure = () => {
-      const set = (k, v) => document.documentElement.style.setProperty(k, `${v}px`);
-      set("--head-h", head.offsetHeight);
-      set("--nav-h", nav.offsetHeight);
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    if (document.fonts) document.fonts.ready.then(measure);
 
     button.addEventListener("click", run);
     run();

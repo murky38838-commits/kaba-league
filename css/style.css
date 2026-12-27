@@ -302,6 +302,22 @@ table.players tbody tr:hover { background: #ffffff08; }
 .help { margin-top: 14px; }
 .help p { margin: 0; }
 
+/* What we keep about you: who sees what, and how long for */
+.keeps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.keeps > li { --k: var(--accent); border-top: 3px solid var(--k); }
+.keeps > .staff { --k: #d3dcec; } .keeps > .never { --k: var(--good); }
+.keeps h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--t5); }
+.keeps svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--k); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.keeps p { margin: 6px 0 0; color: var(--text-2); }
+.keeps ul { margin: 12px 0; padding: 0; list-style: none; }
+.keeps ul li { position: relative; padding: 5px 0 5px 20px; }
+.keeps ul li::before { content: ""; position: absolute; top: .8em; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+.keeps ul + p, .keeps li > ul:last-child { margin-bottom: 0; }
+.until { margin: 0; } .until div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2px 18px; padding: 11px 0; }
+.until div + div { border-top: 1px solid var(--border); } .until div:first-child { padding-top: 0; } .until div:last-child { padding-bottom: 0; }
+.until dt { font-weight: 700; } .until dd { margin: 0; color: var(--pale); }
+.page-sub.after { margin: 14px 0 0; }
+
 /* Leaderboards -------------------------------------------------------------------- */
 .lb-grid { display: grid; gap: 14px; }
 .lb-grid > *, .lb-col > * { min-width: 0; }
@@ -790,6 +806,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .door-go { width: 100%; } .door-go .btn { flex: 1 1 100%; } .door-go .btn-ghost { flex: 1 1 40%; min-height: 48px; font-size: var(--t2); }
   .home .wrap > #next { margin-top: 18px; }
   .join, .perks { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .until div { grid-template-columns: minmax(0, 1fr); }
   .join > li { padding: 14px 14px 15px 56px; } .join > li::before { top: 12px; left: 16px; font-size: var(--t7); }
   .perk { min-height: 132px; padding: 14px 16px; }
   .fives { gap: 8px; margin-top: 8px; } .fives li:not(.over) > small { display: none; }
