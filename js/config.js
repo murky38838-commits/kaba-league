@@ -1,10 +1,13 @@
 // Site settings. This is the only file you need to edit to point the site at
-// your sheet. Get each URL from Google Sheets: File > Share > Publish to web >
-// pick the tab > "Comma-separated values (.csv)" > Publish, then copy the link.
+// your league: at its database, or at its Google Sheet if it hasn't got one.
 //
-// Leave ALL the URLs empty ("") to preview the design with the fake sample
-// data in data/sample/. Once any URL is set, defaultView below picks which data
-// visitors see; add ?real or ?demo to any page's address to see the other.
+// Leave the database and ALL the sheet's links empty ("") to preview the design
+// with the fake sample data in data/sample/. Once there's either, defaultView
+// below picks which data visitors see; add ?real or ?demo to any page's address
+// to see the other.
+//
+// The sheet's links come from Google Sheets: File > Share > Publish to web >
+// pick the tab > "Comma-separated values (.csv)" > Publish, then copy the link.
 const SHEET = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRWHJrQisp-4Pnjj3roKa2S-8S2lh3II6NUJbQW7rOH4aocPnWJy5JGoRbqM28WoFlEJBLedRfRH35Z/pub";
 const tab = (gid) => `${SHEET}?gid=${gid}&single=true&output=csv`;
 
@@ -52,6 +55,14 @@ window.KABA_CONFIG = {
     zenyatta: 68,
   },
 
+  // The league's database: the Supabase project's address and its PUBLISHABLE key,
+  // which starts with sb_publishable_. That key is made to be seen by everyone: all
+  // it does is read the ten public tables. Never put the secret key in here.
+  // Leave both "" to read the sheet instead.
+  database: { url: "https://cqrhkdfvldvqppowfwlg.supabase.co", key: "sb_publishable_Doi0MQLbl-mUL5hlZTBMwA_jdFVedb5" },
+
+  // The sheet. With a database it's only the copy that Kaba Bot makes each night,
+  // for when the database doesn't answer.
   csv: {
     // The number is each tab's gid (the #gid= part of its address in the sheet).
     players: tab(2018150139),

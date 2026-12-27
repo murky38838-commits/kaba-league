@@ -1,4 +1,4 @@
-// Loads the league's published CSVs and works out eligibility details.
+// Loads the league from its database, or else from the sheet's published CSVs, and works out eligibility details.
 // No backend: everything happens in the browser.
 (function () {
   "use strict";
@@ -62,14 +62,34 @@
       });
   }
 
-  // Each page needs ten downloads, so one that fails is tried again before giving up.
-  async function download(url) {
+  // One that fails is tried again before giving up: with the sheet, each page needs ten downloads.
+  async function download(url, how) {
+    const once = () => fetch(url, Object.assign({ cache: "no-store" }, how));
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await once();
       if (res.status < 500 && res.status !== 429) return res;
     } catch (e) { /* try again below */ }
     await new Promise((done) => setTimeout(done, 700));
-    return fetch(url, { cache: "no-store" });
+    return once();
+  }
+
+  // Everything in the database takes one request, and it only sends the tables that have changed since this browser last looked.
+  async function fetchDatabase() {
+    const { url, key } = DATABASE, KEPT = "kaba-league", want = (tables) => Object.fromEntries(names.map((n) => [n, tables[n] ? tables[n].n : 0]));
+    let kept = {};
+    try {
+      const was = JSON.parse(localStorage.getItem(KEPT));
+      if (was.url === url && names.every((n) => Array.isArray(was.tables[n].rows))) kept = was.tables;
+    } catch (e) { /* nothing kept yet */ }
+    const asked = download(`${url}/rest/v1/rpc/league_read`, { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify({ have: want(kept) }) });
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("The database didn't answer in time.")), 9000); });
+    const res = await Promise.race([asked, late]).finally(() => clearTimeout(timer));
+    if (!res.ok) throw new Error(`The database returned an error (${res.status}).`);
+    const news = await res.json(), tables = Object.assign({}, kept, news), text = (v) => (v === null ? "" : typeof v === "boolean" ? String(v).toUpperCase() : String(v));
+    if (!names.every((n) => tables[n])) throw new Error("The database didn't send every table.");
+    if (Object.keys(news).length) try { localStorage.setItem(KEPT, JSON.stringify({ url, tables })); } catch (e) { /* there's no room, or it isn't allowed */ }
+    return Object.fromEntries(names.map((n) => [n, toRecords([tables[n].columns, ...tables[n].rows.map((r) => r.map(text))])]));
   }
 
   async function fetchCSV(name, url, once) {
@@ -288,11 +308,23 @@
   const MODE = DEMO === DEMO_FIRST ? "" : DEMO ? "demo" : "real";
   // Sample data only when nothing is configured, so real and fake never mix.
   const cfg = (window.KABA_CONFIG && window.KABA_CONFIG.csv) || {};
-  const names = Object.keys(SAMPLE);
-  const SAMPLED = DEMO || names.every((n) => !cfg[n]);
+  const DATABASE = Object.assign({ url: "", key: "" }, (window.KABA_CONFIG || {}).database);
+  const names = Object.keys(SAMPLE), LINKED = names.some((n) => cfg[n]);
+  const SAMPLED = DEMO || (!DATABASE.url && !LINKED);
 
   async function load() {
     const sample = SAMPLED;
+    let late = false; // the database isn't answering, so this is the copy that's made in the sheet each night
+    if (!sample && DATABASE.url) {
+      if (!DATABASE.key.startsWith("sb_publishable_")) throw new Error("The database's key in js/config.js should start with sb_publishable_. If it starts with sb_secret_, delete that key in Supabase straight away and make another.");
+      try {
+        return Object.assign(build(await fetchDatabase(), false), { from: "database" });
+      } catch (e) {
+        if (!LINKED) throw e;
+        console.warn(e.message);
+        late = true;
+      }
+    }
     const results = await Promise.all(names.map((n) => {
       const url = sample ? SAMPLE[n] : cfg[n];
       if (!url) return [];
@@ -300,7 +332,7 @@
       return optional ? rows.catch((e) => { console.warn(e.message); return []; }) : rows;
     }));
     const raw = Object.fromEntries(names.map((n, i) => [n, results[i]]));
-    return build(raw, sample);
+    return Object.assign(build(raw, sample), { from: sample ? "sample" : late ? "copy" : "sheet" });
   }
 
   window.Kaba = { DEMO, MODE, DEMO_FIRST, SAMPLED, load, parseCSV, toRecords, escapeHTML, build };

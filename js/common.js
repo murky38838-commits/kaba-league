@@ -53,7 +53,7 @@
 
   // Says so when the league on show is made up.
   function notice() {
-    if (SAMPLED && !DEMO) return "Showing <strong>sample data</strong>. Add your published CSV links to <code>js/config.js</code> to show the real league.";
+    if (SAMPLED && !DEMO) return "Showing <strong>sample data</strong>. Link the league's database in <code>js/config.js</code> to show the real league.";
     if (SAMPLED) return `These teams and players are <strong>made up</strong>, to show how the site works. <a href="?${DEMO_FIRST ? "real" : ""}">See the real league</a>`;
     return DEMO_FIRST ? 'This is the <strong>real league</strong>. <a href="?">Back to the demo</a>' : "";
   }
@@ -98,7 +98,8 @@
         render(model, content);
         drawn = true;
         const time = model.loadedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        updated.innerHTML = `Last updated <strong>${time}</strong>. The league sheet can take a few minutes to publish changes.`;
+        const note = { copy: " The live league isn't answering, so this is last night's copy of it.", sheet: " The league sheet can take a few minutes to publish changes." }[model.from] || "";
+        updated.innerHTML = `Last updated <strong>${time}</strong>.${note}`;
       } catch (err) {
         console.error(err);
         updated.textContent = "";
