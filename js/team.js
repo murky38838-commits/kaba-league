@@ -1,14 +1,14 @@
-// Team view. Along the top, pick a tier and then a team by its crest. Below, the
-// team's crest, record and best map, its most-played players, a roster strip
-// with each player's most-played hero, and a stat card for the selected player
-// with their hero art behind it. The best three in each role and tier are on
-// fire: purple flames for 1st, orange for 2nd and neon green for 3rd.
+// Team view. Along the top, pick a team by its crest. Below, the team's crest,
+// record and best map, its most-played players, a roster strip with each
+// player's most-played hero, and a stat card for the selected player with their
+// hero art behind it. The best in each role at their own rank are on fire:
+// purple flames for 1st, orange for 2nd and neon green for 3rd.
 (function () {
   "use strict";
   const { esc, href, nm } = window.KabaUI;
   const H = window.KabaHeroes;
   const C = window.KabaCrest;
-  const { addFilters, fxLayer, FX, HEX, roleIcon, heroOf, heroArt, fullArt, statCard, REDUCED, openDialog, ratingBlock, isPhone } = window.KabaCard;
+  const { addFilters, fxLayer, FX, HEX, roleIcon, heroOf, heroArt, fullArt, statCard, worth, REDUCED, openDialog, isPhone } = window.KabaCard;
   const cfg = window.KABA_CONFIG || {};
   const { MODE } = window.Kaba;
   const ROLE_ORDER = { Tank: 0, DPS: 1, Support: 2 };
@@ -20,10 +20,6 @@
     return `team.html${s ? "?" + s : ""}`;
   }
 
-  const tierSort = (a, b) => {
-    const i = H.TIERS.indexOf(a), j = H.TIERS.indexOf(b);
-    return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b, undefined, { numeric: true });
-  };
 
   // Best game mode: highest win rate (draws count half), preferring modes played more than once.
   function bestMode(standing) {
@@ -60,35 +56,24 @@
       </div>`;
   }
 
-  // --- Team select (tier tabs + crest row) ----------------------------------------
-  function teamButton(t, row, selectedId) {
-    const rec = row && row.played ? `${row.wins}W ${row.losses}L` : "No matches";
+  // --- Team select: a row of crests, in the order of the table ----------------------
+  function teamButton(row, place, selectedId) {
+    const t = row.team;
+    const rec = row.played ? `${row.wins}W ${row.losses}L` : "No matches";
     const [main, accent] = C.colors(t);
     return `
       <a class="ts-team" href="${link({ team: t.id })}" data-team="${esc(t.id)}" style="--team:${main};--team2:${accent}"
         ${t.id === selectedId ? 'aria-current="page"' : ""}>
         ${C.svg(t, { cls: "ts-crest", uid: "ts" })}
         <span class="ts-name">${esc(t.name)}</span>
-        <span class="ts-rec">${row && row.place ? `#${row.place} · ` : ""}${rec}</span>
+        <span class="ts-rec">${row.played ? `#${place} · ` : ""}${rec}</span>
       </a>`;
   }
 
-  function teamSelect(model, tiers, tier, selectedId, big) {
-    const teams = model.teams.filter((t) => (t.tier || "") === tier);
-    const rows = new Map();
-    model.standings.filter((s) => (s.team.tier || "") === tier)
-      .forEach((s, i) => rows.set(s.team.id, Object.assign({ place: s.played ? i + 1 : 0 }, s)));
-    teams.sort((a, b) => ((rows.get(a.id) || {}).place || 99) - ((rows.get(b.id) || {}).place || 99) || a.name.localeCompare(b.name));
-    const tabs = tiers.length > 1 || (tiers.length === 1 && tiers[0]) ? `
-      <div class="tier-tabs" role="tablist" aria-label="Tier">
-        ${tiers.map((t) => `<button type="button" class="tier-tab" role="tab" data-tier="${esc(t)}" aria-selected="${t === tier}" aria-pressed="${t === tier}">${esc(t || "No tier")}</button>`).join("")}
-      </div>` : "";
-    return `
-      ${tabs}
-      <nav class="ts-row${big ? " big" : ""}" aria-label="${esc(tier || "Teams")}">
-        ${teams.map((t) => teamButton(t, rows.get(t.id), selectedId)).join("") || '<p class="empty">No teams in this tier.</p>'}
+  const teamSelect = (model, selectedId) => `
+      <nav class="ts-row${selectedId ? "" : " big"}" aria-label="Teams">
+        ${model.standings.map((row, i) => teamButton(row, i + 1, selectedId)).join("") || '<p class="empty">Nobody has set up a team yet.</p>'}
       </nav>`;
-  }
 
   // --- Left column --------------------------------------------------------------
   function teamHeader(team, standing, place, form, next) {
@@ -99,7 +84,7 @@
       <header class="tv-team">
         ${C.svg(team, { cls: "tv-crest", uid: "tv" })}
         <div class="tv-team-text">
-          <div class="tv-kicker">${team.tier ? esc(team.tier) : "Team"}${place ? ` · #${place}` : ""}</div>
+          <div class="tv-kicker">${place ? `#${place} in the table` : "Team"}</div>
           <h1 class="tv-team-name">${esc(team.name)}</h1>
           <div class="tv-team-meta">${record}${team.captain ? ` · Captain ${esc(team.captain.name)}` : ""}</div>
           ${n ? `<a class="tv-next" href="${href("players.html", { team: team.id })}">${team.eligibleCount} of ${n} can play</a>` : ""}
@@ -133,7 +118,7 @@
     return `<ol class="tv-most">${top.map((c) => `
       <li><button type="button" class="tv-most-row" data-player="${esc(c.player.id)}" data-role="${esc(c.role)}" aria-pressed="${c.player.id === selectedId}">
         <span class="tv-mini-hex"><svg viewBox="0 0 100 100">${HEX}</svg><i>${roleIcon(c.role)}</i>${heroArt(c.main.hero, "tv-img-mini")}</span>
-        <span class="tv-most-who"><span class="tv-most-name name">${nm(c.player.name)}${c.fx ? ` <span class="tv-fx-dot fx-${c.fx}" title="${FX[c.fx].place} in their role and tier">${FX[c.fx].icon}</span>` : ""}</span>
+        <span class="tv-most-who"><span class="tv-most-name name">${nm(c.player.name)}${c.fx ? ` <span class="tv-fx-dot fx-${c.fx}" title="${FX[c.fx].place} in their role at their rank">${FX[c.fx].icon}</span>` : ""}</span>
           <span class="tv-most-hero">${esc(c.main.hero)} · ${H.duration(c.totalSeconds)} total</span>
           <span class="tv-most-bar"><span style="width:${Math.round((c.totalSeconds / most) * 100)}%"></span></span></span>
       </button></li>`).join("")}</ol>`;
@@ -142,20 +127,22 @@
   // --- Roster strip ---------------------------------------------------------------
   function rosterCard(c, selectedId, captainId) {
     const role = c.role || c.player.role;
-    const hero = heroOf(c), sel = c.player.id === selectedId, fire = FX[c.fx];
+    const hero = heroOf(c), sel = c.player.id === selectedId, fire = FX[c.fx], rank = H.POINTS[c.player.rank] ? c.player.rank : "";
     return `
       <button type="button" class="tv-rc${c.fx ? ` fx-${c.fx}` : ""}" data-player="${esc(c.player.id)}" data-role="${esc(role)}" aria-pressed="${sel}"
-        aria-label="${esc(c.player.name)}, ${esc(hero || "no stats yet")}${fire ? `, ${fire.place} in their role and tier` : ""}">
+        aria-label="${esc(c.player.name)}, ${esc(hero || "no stats yet")}${rank ? `, ${esc(worth(rank))}` : ""}${fire ? `, ${fire.place} in their role at their rank` : ""}">
         ${fxLayer(c.fx)}
         <span class="tv-rc-inner">
           <span class="tv-rc-art">
             <span class="tv-rc-icon">${roleIcon(role)}</span>
             <span class="tv-rc-big">${roleIcon(role)}</span>
             ${hero ? heroArt(hero, "tv-img-rc") : ""}
+            ${rank ? `<span class="tv-rc-pts"><b>${H.POINTS[rank]}</b></span>` : ""}
             ${fire ? `<span class="tv-rc-badge"><span aria-hidden="true">${fire.icon}</span> ${fire.place}</span>` : ""}
           </span>
           <span class="tv-rc-name name" data-fit="16">${nm(c.player.name)}</span>
           <span class="tv-rc-hero">${esc(hero || "No stats yet")}${c.player.id === captainId ? ' <span class="tv-c" title="Captain">C</span>' : ""}</span>
+          ${rank ? `<span class="tv-rc-rank">${esc(rank)}</span>` : ""}
           <span class="tv-rc-sel">${sel ? "Selected" : ""}</span>
         </span>
       </button>`;
@@ -166,10 +153,7 @@
     const strip = cards.slice().sort((a, b) =>
       (ROLE_ORDER[a.role || a.player.role] ?? 3) - (ROLE_ORDER[b.role || b.player.role] ?? 3)
       || b.totalSeconds - a.totalSeconds || a.player.name.localeCompare(b.player.name));
-    // Rank within the team's own tier (teams only play their tier).
-    const tierTable = model.standings.filter((s) => (s.team.tier || "") === (team.tier || ""));
-    const standingIdx = tierTable.findIndex((s) => s.team.id === team.id);
-    const standing = tierTable[standingIdx];
+    const standingIdx = model.standings.findIndex((s) => s.team.id === team.id), standing = model.standings[standingIdx];
     const form = model.matches
       .filter((m) => m.team1.id === team.id || m.team2.id === team.id)
       .slice(0, 5)
@@ -197,8 +181,8 @@
           <div class="tv-roster" id="tv-roster" aria-label="Roster"></div>
         </section>
         ${cards.length ? "" : '<p class="empty">This team has no players yet.</p>'}
-        <p class="tv-key">On fire: the best rated in their role and tier. <span class="tv-fx-dot fx-inferno">♛</span> 1st · <span class="tv-fx-dot fx-blaze">🔥</span> 2nd · <span class="tv-fx-dot fx-charged">⚡</span> 3rd.
-          Players are rated after ${H.MIN_TOTAL / 60} minutes played.</p>`,
+        <p class="tv-key">The number on each player is how many points their highest rank is worth. The five who play can add up to ${H.MOST} at most. On fire: the best rated in their role at their own rank.
+          <span class="tv-fx-dot fx-inferno">♛</span> 1st · <span class="tv-fx-dot fx-blaze">🔥</span> 2nd · <span class="tv-fx-dot fx-charged">⚡</span> 3rd. Players are rated after ${H.MIN_TOTAL / 60} minutes played.</p>`,
     };
   }
 
@@ -207,10 +191,8 @@
     addFilters();
     C.assign(model.teams);
     const all = new Map(H.buildCards(model).map((c) => [c.player.id, c]));
-    const tiers = [...new Set(model.teams.map((t) => t.tier || ""))].sort(tierSort);
     const params = new URLSearchParams(location.search);
     let team = model.teams.find((t) => t.id === params.get("team")) || null;
-    let tier = team ? team.tier || "" : (tiers.includes(params.get("tier") || "") ? params.get("tier") || "" : tiers[0] || "");
     let state = null;
 
     el.innerHTML = `<div id="ts"></div><div id="tv-body"></div>`;
@@ -220,8 +202,8 @@
     function drawSelect() {
       ts.className = team ? "picked" : "";
       ts.innerHTML = (team ? "" : `<h1 class="page-title">Teams</h1>
-        <p class="page-sub">Pick a tier, then a team, to see its roster, best map and player stats.</p>`)
-        + teamSelect(model, tiers, tier, team && team.id, !team);
+        <p class="page-sub">Pick a team to see its roster, best map and player stats.</p>`)
+        + teamSelect(model, team && team.id);
       const row = ts.querySelector(".ts-row"), cur = ts.querySelector('.ts-team[aria-current]');
       if (cur) row.scrollLeft = cur.offsetLeft - row.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2;
     }
@@ -250,20 +232,10 @@
     }
 
     ts.addEventListener("click", (e) => {
-      const tab = e.target.closest(".tier-tab");
-      if (tab) {
-        tier = tab.dataset.tier;
-        drawSelect();
-        if (!team) history.replaceState(null, "", link({ tier }));
-        const first = ts.querySelector(`.tier-tab[data-tier="${CSS.escape(tier)}"]`);
-        if (first) first.focus();
-        return;
-      }
       const a = e.target.closest(".ts-team");
       if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
         e.preventDefault();
         team = model.teams.find((t) => t.id === a.dataset.team);
-        tier = team.tier || "";
         history.pushState(null, "", link({ team: team.id }));
         drawSelect();
         drawTeam();
@@ -273,16 +245,8 @@
 
     // Phones: a tapped player opens as a sheet, as there's no room for the stat card beside the roster.
     function openSheet(id, btn) {
-      const tierCards = [...all.values()].filter((c) => (c.player.tier || "") === (team.tier || ""));
       const t = team;
-      openDialog({
-        ids: state.strip.map((c) => c.player.id), id, opener: btn,
-        get: (pid) => {
-          const c = all.get(pid);
-          const rated = H.roleLeaders(tierCards, c.player.role).find((r) => r.card === c);
-          return { card: c, team: t, tier: t.tier, rating: ratingBlock(rated, c.player.role, t.tier) };
-        },
-      });
+      openDialog({ ids: state.strip.map((c) => c.player.id), id, opener: btn, get: (pid) => ({ card: all.get(pid), team: t }) });
     }
 
     function pick(next, sel) {
@@ -319,7 +283,6 @@
     window.onpopstate = () => {
       const q = new URLSearchParams(location.search);
       team = model.teams.find((t) => t.id === q.get("team")) || null;
-      if (team) tier = team.tier || "";
       drawSelect();
       drawTeam(q.get("player"));
     };

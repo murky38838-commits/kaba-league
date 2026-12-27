@@ -2,7 +2,7 @@
 // emblem), so each team has its own look without anyone drawing a logo.
 // The emblem and colours are picked from words in the team name where one fits
 // ("Ember" -> a red flame, "Cobalt" -> blue), otherwise from the team id.
-// Teams in the same tier always get colours that are easy to tell apart.
+// No two teams have the same colours, and any two are easy to tell apart, for a league of up to 20 teams.
 // A team with its own logo shows that instead, and gets colours to go with it.
 // After changing anything here, run scripts/make_crest_parts.py for Kaba Bot's copy.
 (function () {
@@ -11,8 +11,8 @@
 
   // Colours: [main, accent, ink]. Main is the badge colour and the team's theme
   // colour, accent is the trim, and ink is the emblem (dark on light badges).
-  // Any two of the first KITS are clearly different from each other, even as two
-  // laser beams meeting. The rest are only for tiers with more teams than that.
+  // Any two are clearly different from each other, even as two laser beams meeting. The first
+  // KITS are the ones to use up first: the rest are for leagues with more teams than that.
   const KITS = 11;
   const PALETTES = [
     ["#f0203c", "#ffd98a", "#ffffff"], // crimson
@@ -26,11 +26,15 @@
     ["#ffa6e8", "#a321e8", "#2a0a24"], // orchid
     ["#e01fae", "#ffd23f", "#ffffff"], // magenta
     ["#e9eef8", "#5b7cff", "#141a2c"], // silver
-    ["#b5432a", "#ffb37a", "#ffffff"], // rust
-    ["#5c6b8f", "#c8d6ff", "#ffffff"], // slate
-    ["#c9a227", "#3a2a00", "#1a1300"], // brass
-    ["#3f51d8", "#ffb3f1", "#ffffff"], // indigo
-    ["#7fb7a4", "#0d5a4c", "#06201a"], // sage
+    ["#0024ff", "#8fd0ff", "#ffffff"], // royal blue
+    ["#8db4ff", "#1b3fae", "#0a1430"], // sky
+    ["#9fab14", "#f4f7b0", "#161a02"], // olive
+    ["#8f6500", "#ffd680", "#ffffff"], // bronze
+    ["#9a2e4b", "#ffb3c4", "#ffffff"], // plum
+    ["#b68194", "#4a1630", "#1f0a14"], // rosewood
+    ["#02657e", "#7fe9ff", "#ffffff"], // petrol
+    ["#9000a5", "#ffb8f6", "#ffffff"], // grape
+    ["#d373ff", "#4b1a86", "#1c0530"], // lilac
   ];
   // Words that suggest one of those colours, by its place in the list
   const TINTS = [
@@ -109,16 +113,14 @@
   }
 
   // Give every team its look. Oldest teams choose first, so nobody's colours
-  // change when a new team joins their tier.
+  // change when a new team joins.
   let assigned = null;
   function assign(teams) {
     assigned = new Map();
-    const taken = new Map(); // tier -> the palettes its teams already have
+    const used = new Set(); // the palettes that are taken
     const age = (t) => `${t.createdAt || ""} ${t.id}`;
     teams.slice().sort((a, b) => (age(a) < age(b) ? -1 : 1)).forEach((t) => {
-      const tier = t.tier || "", h = hash(t.id), words = t.name.toLowerCase();
-      if (!taken.has(tier)) taken.set(tier, new Set());
-      const used = taken.get(tier);
+      const h = hash(t.id), words = t.name.toLowerCase();
       const next = (from, n) => { for (let k = 0; k < n; k++) { const i = from + ((h + k) % n); if (!used.has(i)) return i; } return -1; };
       const suits = (t.logo || "").split("-").slice(1).map(Number); // the colours that go with their logo, best one first
       const suit = suits.find((x) => PALETTES[x] && !used.has(x)), tint = TINTS.find(([re, x]) => re.test(words) && !used.has(x));

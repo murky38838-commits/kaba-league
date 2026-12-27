@@ -7,6 +7,7 @@
   const C = window.KabaCrest;
   const K = window.KabaCard;
   const H = window.KabaHeroes;
+  const cfg = window.KABA_CONFIG || {};
 
   const pct = (x) => `${Math.round(x * 100)}%`;
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
@@ -18,11 +19,11 @@
         <td class="rank${!i && r.played ? " top" : ""}">${n(i + 1)}</td>
         <td class="team-name">${P.teamLink(r.team)}</td>
         <td class="num pc">${n(r.played)}</td>
-        <td class="num">${n(r.wins)}</td>
-        <td class="num">${n(r.losses)}</td>
-        <td class="num">${n(pct(r.winPct))}</td>
+        <td class="num" data-of="Won">${n(r.wins)}</td>
+        <td class="num" data-of="Lost">${n(r.losses)}</td>
+        <td class="num" data-of="Win">${n(pct(r.winPct))}</td>
         <td class="num pc">${n(`${r.mapWins}-${r.mapDraws}-${r.mapLosses}`)}</td>
-        <td class="num ${r.mapDiff > 0 ? "diff-pos" : r.mapDiff < 0 ? "diff-neg" : ""}">${n(signed(r.mapDiff))}</td>
+        <td class="num ${r.mapDiff > 0 ? "diff-pos" : r.mapDiff < 0 ? "diff-neg" : ""}" data-of="Diff">${n(signed(r.mapDiff))}</td>
         <td class="form pc">${P.dots(m, r.team)}</td>
       </tr>`; }).join("");
     return `<div class="table-scroll"><table class="standings">
@@ -98,68 +99,53 @@
     return `<section class="panel" data-sec="${sec}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${body}</section>`;
   }
 
-  // The league with only one tier's teams, matches and votes.
-  function forTier(m, tier) {
-    if (!tier) return m;
-    const ids = new Set(m.teams.filter((t) => t.tier === tier).map((t) => t.id));
-    const players = new Set(m.players.filter((p) => ids.has(p.teamId)).map((p) => p.id));
-    return Object.assign({}, m, {
-      standings: m.standings.filter((r) => ids.has(r.team.id)),
-      matches: m.matches.filter((x) => ids.has(x.team1.id) || ids.has(x.team2.id)),
-      mvps: m.mvps.filter((r) => players.has(r.player.id)),
-    });
-  }
 
   // --- Top players: splash cards per role, with a pop-up full stats view ---------
   const ROLES = ["Tank", "DPS", "Support"];
   const SHOW = 3; // cards per role
-  // What phones show: one section, and one role within Top players.
+  // What phones show: one section, and one role within Top players. Which rank's best is up to them, on any screen.
   const SECTIONS = [["players", "Players"], ["standings", "Table"], ["mvp", "MVP"], ["matches", "Matches"], ["maps", "Maps"]];
-  const asked = new URLSearchParams(location.search).get("show");
+  const q = new URLSearchParams(location.search), asked = q.get("show");
   let shownSec = SECTIONS.some(([key]) => key === asked) ? asked : "players";
-  let shownRole = "Tank";
-  let chosenTier = null;
+  let shownRole = "Tank", shownRank = q.get("rank") || "";
 
-  function topPlayers(full, tier) {
-    if (!P.cards(full).list.some((c) => c.overall && (!tier || c.player.tier === tier))) {
-      return '<p class="empty">No player stats yet. Top players show here once match logs have been added.</p>';
-    }
+  function topPlayers(m) {
+    const ranks = P.ranksOf(m);
+    if (!ranks.includes(shownRank)) shownRank = "";
+    if (!P.cards(m).list.some((c) => c.rated)) return '<p class="empty">No player stats yet. Top players show here once match logs have been added.</p>';
     const rows = ROLES.map((role) => {
-      const ranked = P.leaders(full, tier, role).slice(0, SHOW);
+      const ranked = P.leaders(m, shownRank, role).slice(0, SHOW);
       return `
         <div class="lb-role" data-role="${role}">
           <h3 class="lb-role-h"><span class="lb-role-icon">${K.roleIcon(role)}</span>${K.ROLE_NAMES[role]}</h3>
           <div class="lb-cards">${ranked.length ? ranked.map((r, i) => P.splash(r, { place: i + 1, first: !i })).join("")
-            : '<p class="empty">No ranked players yet.</p>'}</div>
+            : `<p class="empty">Nobody ${shownRank ? `at ${esc(shownRank)} ` : ""}has been rated yet.</p>`}</div>
         </div>`;
     }).join("");
     return `
+      ${ranks.length ? `<div class="tabs scroll" role="group" aria-label="Rank">${["", ...ranks].map((r) => `<button type="button" class="tab" data-rank="${esc(r)}" aria-pressed="${r === shownRank}">${esc(r || "Every rank")}</button>`).join("")}</div>` : ""}
       <div class="seg lb-role-tabs phone" role="group" aria-label="Role">
         ${ROLES.map((role) => `<button type="button" data-role-tab="${role}" data-role="${role}" aria-pressed="${role === shownRole}">${K.ROLE_NAMES[role]}</button>`).join("")}
       </div>
       <div class="lb-tops" data-show="${shownRole}">${rows}</div>
-      <p class="sub after">Ratings run from 50 to 100. They compare players in the same role${tier ? ` in ${esc(tier)}` : " across the league"} on that role's key stats, per 10 minutes over all their heroes. You're rated after ${H.MIN_TOTAL / 60} minutes played. Choose a card for full stats.</p>`;
+      <p class="sub after">Ratings run from 50 to 100. They compare everyone in the same role on that role's key stats, per 10 minutes over all their heroes. You're rated after ${H.MIN_TOTAL / 60} minutes played. Choose a card for full stats.</p>`;
   }
 
-  function render(full, root) {
-    C.assign(full.teams);
+  function render(m, root) {
+    C.assign(m.teams);
     K.addFilters();
-    const tiers = P.tiersOf(full);
-    if (chosenTier === null || (chosenTier && !tiers.includes(chosenTier))) chosenTier = P.startTier(tiers, true);
-    const m = forTier(full, chosenTier);
     const maps = m.matches.reduce((n, x) => n + x.maps.length, 0);
     root.innerHTML = `
       <h1 class="page-title">Leaderboards</h1>
-      <p class="page-sub">${chosenTier ? `${esc(chosenTier)}: ` : ""}${P.plural(m.matches.length, "match", "matches")} and ${P.plural(maps, "map")} played.</p>
-      ${P.tierTabs(tiers, chosenTier, true)}
+      <p class="page-sub">${P.plural(m.matches.length, "match", "matches")} and ${P.plural(maps, "map")} played${cfg.season ? ` in ${esc(cfg.season)}` : ""}.</p>
       <div class="seg lb-sections phone" role="group" aria-label="Section">
         ${SECTIONS.map(([key, name]) => `<button type="button" data-sec-tab="${key}" aria-pressed="${key === shownSec}">${name}</button>`).join("")}
       </div>
       <div class="lb-grid" data-show="${shownSec}">
-        ${panel("players", chosenTier ? `${esc(chosenTier)} top players` : "Top players", `The best three in each role. ${chosenTier ? "Purple fire is 1st, orange is 2nd and green is 3rd." : "Fire shows who's 1st (purple), 2nd (orange) and 3rd (green) in their own tier."}`, topPlayers(full, chosenTier))}
+        ${panel("players", "Top players", "The best three in each role. Fire is for the best at their own rank, so a Gold tank can burn as bright as a Master: purple is 1st, orange 2nd and green 3rd.", `<div id="tops">${topPlayers(m)}</div>`)}
         <div class="lb-cols">
           <div class="lb-col">
-            ${panel("standings", chosenTier ? `${esc(chosenTier)} table` : "Team table", chosenTier || tiers.length < 2 ? "" : "All tiers together. Pick a tier to see its own table.", standingsTable(m))}
+            ${panel("standings", "Team table", "", standingsTable(m))}
             ${panel("maps", "Map record by game mode", "How each team does on each type of map.", modeTable(m))}
           </div>
           <div class="lb-col">
@@ -169,10 +155,25 @@
         </div>
       </div>`;
     const press = (btns, on) => btns.forEach((b) => b.setAttribute("aria-pressed", String(b === on)));
-    root.querySelectorAll(".lb-card").forEach((b) => b.addEventListener("click", () =>
-      P.openPlayer(full, [...b.closest(".lb-cards").querySelectorAll(".lb-card")].map((x) => x.dataset.player), b.dataset.player, b, chosenTier)));
+    const tops = root.querySelector("#tops");
+    tops.addEventListener("click", (e) => {
+      const card = e.target.closest(".lb-card"), role = e.target.closest("[data-role-tab]"), rank = e.target.closest("[data-rank]");
+      if (card) P.openPlayer(m, [...card.closest(".lb-cards").querySelectorAll(".lb-card")].map((x) => x.dataset.player), card.dataset.player, card);
+      if (role) {
+        shownRole = role.dataset.roleTab;
+        tops.querySelector(".lb-tops").dataset.show = shownRole;
+        press(tops.querySelectorAll("[data-role-tab]"), role);
+      }
+      if (rank) {
+        shownRank = rank.dataset.rank;
+        const left = rank.parentElement.scrollLeft;
+        tops.innerHTML = topPlayers(m);
+        tops.querySelector(".tabs").scrollLeft = left;
+        tops.querySelector(`[data-rank="${CSS.escape(shownRank)}"]`).focus({ preventScroll: true });
+      }
+    });
     root.querySelectorAll("[data-mvp]").forEach((b) => b.addEventListener("click", () =>
-      P.openPlayer(full, [...root.querySelectorAll("[data-mvp]")].map((x) => x.dataset.mvp), b.dataset.mvp, b, chosenTier)));
+      P.openPlayer(m, [...root.querySelectorAll("[data-mvp]")].map((x) => x.dataset.mvp), b.dataset.mvp, b)));
     const secTabs = root.querySelectorAll("[data-sec-tab]");
     secTabs.forEach((b) => b.addEventListener("click", () => {
       shownSec = b.dataset.secTab;
@@ -183,18 +184,7 @@
       const top = grid.getBoundingClientRect().top - b.parentElement.getBoundingClientRect().bottom;
       if (top < 0) window.scrollBy(0, top - 10);
     }));
-    const roleTabs = root.querySelectorAll("[data-role-tab]");
-    roleTabs.forEach((b) => b.addEventListener("click", () => {
-      shownRole = b.dataset.roleTab;
-      root.querySelector(".lb-tops").dataset.show = shownRole;
-      press(roleTabs, b);
-    }));
-    root.querySelectorAll(".tier-tab").forEach((b) => b.addEventListener("click", () => {
-      chosenTier = b.dataset.tier;
-      P.keepTier(chosenTier);
-      render(full, root);
-      root.querySelector(`.tier-tab[data-tier="${CSS.escape(chosenTier)}"]`).focus();
-    }));
+
     // A link here can ask for one section: on a PC, where they're all on screen, go down to it.
     if (asked && !root.dataset.arrived && !K.isPhone()) root.querySelector(`[data-sec="${shownSec}"]`).scrollIntoView({ block: "start" });
     root.dataset.arrived = "yes";

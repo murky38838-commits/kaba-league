@@ -14,27 +14,24 @@
   const day = (d) => d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
   const date = (d) => d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
 
-  // ---- Tiers. The one someone picks is remembered on this device -------------------
-  function tiersOf(m) {
-    const order = (H && H.TIERS) || [], rank = (t) => (order.includes(t) ? order.indexOf(t) : 99);
-    return [...new Set(m.teams.map((t) => t.tier).filter(Boolean))]
-      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true }));
+  // ---- Ranks and points --------------------------------------------------------------
+  // Everyone's worth points for their highest rank, and the five who play can only add up to so many.
+  const FIVES = [ // tank, two damage, two support
+    ["Five Diamonds", [5, 5, 5, 5, 5]], ["Three Grandmasters and two Golds", [7, 7, 2, 7, 2]],
+    ["A Champion, two Masters, an Emerald and a Silver", [6, 8, 1, 6, 4]], ["Five Masters", [6, 6, 6, 6, 6]],
+  ];
+  function points() {
+    const five = ([name, all]) => {
+      const total = all.reduce((a, b) => a + b, 0), over = total - H.MOST;
+      return `<li${over > 0 ? ' class="over"' : ""}><p><b>${name}</b><strong>${total}<small> points</small></strong></p>
+        <span class="gauge" aria-hidden="true">${all.map((n, i) => `<i data-role="${["Tank", "DPS", "DPS", "Support", "Support"][i]}" style="flex-grow:${n}">${n}</i>`).join("")}</span>
+        <small>${over > 0 ? `${over} too many, so they can't all play at once.` : "They can play."}</small></li>`;
+    };
+    return `<section class="part" id="points"><h2>Mix your ranks</h2>
+      <p class="page-sub">You're worth points for your highest rank over the last four Overwatch seasons, on any role. The five who play can add up to ${H.MOST} at most, so it takes more than five great players.</p>
+      <ul class="worths">${H.RANKS.slice().reverse().map((r) => `<li><span>${r}</span><b>${H.POINTS[r]}</b></li>`).join("")}</ul>
+      <ul class="fives">${FIVES.map(five).join("")}</ul></section>`;
   }
-  // all: "" (every tier together) is one of the choices
-  function startTier(tiers, all) {
-    let kept = null;
-    try { kept = localStorage.getItem("kaba-tier"); } catch (e) { /* no storage */ }
-    const good = (t) => tiers.includes(t) || (all && t === "");
-    const asked = new URLSearchParams(location.search).get("tier");
-    return good(asked) ? asked : good(kept) ? kept : tiers[0] || "";
-  }
-  function keepTier(tier) {
-    try { localStorage.setItem("kaba-tier", tier); } catch (e) { /* no storage */ }
-  }
-  const tierTabs = (tiers, chosen, all) => (tiers.length ? `
-    <div class="tier-tabs" role="group" aria-label="Tier">
-      ${tiers.concat(all ? "" : []).map((t) => `<button type="button" class="tier-tab" data-tier="${esc(t)}" aria-pressed="${t === chosen}">${esc(t || "All tiers")}</button>`).join("")}
-    </div>` : "");
 
   // ---- Matches ---------------------------------------------------------------------
   // One team in a match: a link to its page, unless it has left the league.
@@ -46,7 +43,7 @@
   // A finished match: the winners in their colours, the losers faded.
   function result(x, more = "") {
     const left = x.winnerId === x.team1.id;
-    const about = [x.knockout || (x.team1.tier === x.team2.tier && x.team1.tier), x.playedAt && date(x.playedAt), x.tiebreak && "won on a tiebreak", x.note].filter(Boolean);
+    const about = [x.knockout, x.playedAt && date(x.playedAt), x.tiebreak && "won on a tiebreak", x.note].filter(Boolean);
     return `
       <li class="fx-row res${left ? "" : " right"}" style="--w:${C.colors(left ? x.team1 : x.team2)[0]}">
         ${side(x.team1, left ? "left" : "left lost")}<b class="fx-mid">${x.score1} - ${x.score2}</b>${side(x.team2, left ? "right lost" : "right")}
@@ -57,7 +54,7 @@
   // A match still to come, with its time in the middle. dated: say which day too. weekly: its week is above it already.
   function coming(f, dated, weekly) {
     const [a, b] = [C.colors(f.team1)[0], C.colors(f.team2)[0]];
-    const about = [f.tier, weekly ? "" : f.week, f.note].filter(Boolean);
+    const about = [weekly ? "" : f.week, f.note].filter(Boolean);
     return `
       <li class="fx-row soon" style="--a:${a};--b:${b}">
         ${side(f.team1, "left")}<b class="fx-mid">${!f.start ? "TBC" : playing(f) ? LIVE : clock(f.start)}</b>${side(f.team2, "right")}
@@ -88,7 +85,7 @@
     const host = f.watch ? new URL(f.watch).hostname : "", site = /twitch/.test(host) ? "Twitch" : /youtu/.test(host) ? "YouTube" : "Kick";
     return `
       <section class="fx-next" style="--a:${a};--b:${b}" aria-label="${esc(title)}">
-        <p class="fx-next-top"><b>${playing(f) ? LIVE : esc(title)}</b><span>${[f.tier, f.week].filter(Boolean).map(esc).join(" · ")}</span></p>
+        <p class="fx-next-top"><b>${playing(f) ? LIVE : esc(title)}</b><span>${esc(f.week)}</span></p>
         ${side(f.team1, "left")}
         <p class="fx-next-mid"><b>VS</b><strong data-until="${+f.start}">${until(f.start)}</strong><span>${esc(day(f.start))}, ${clock(f.start)}</span></p>
         ${side(f.team2, "right")}
@@ -104,7 +101,6 @@
   }
   const teamLink = (t) => `<a class="lb-team" href="${teamHref(t)}"><span aria-hidden="true">${C.svg(t, { cls: "lb-crest" })}</span><span>${esc(t.name)}</span></a>`;
   const tint = (t) => `style="--w:${C.colors(t)[0]}"`;
-  const table = (m, tier) => m.standings.filter((r) => !tier || r.team.tier === tier);
 
   // Someone's place in a list that's already in order: equal scores share one.
   const place = (list, row, score) => 1 + list.findIndex((x) => score(x) === score(row));
@@ -118,8 +114,11 @@
     }
     return made;
   }
-  // A role's rated players in a tier ("" for the whole league), best first
-  const leaders = (m, tier, role) => H.roleLeaders(cards(m).list.filter((c) => !tier || c.player.tier === tier), role);
+  // A role's rated players, best first: at one rank, or everyone's with ""
+  const rated = (m, role) => cards(m).list.filter((c) => c.rated && c.player.role === role).map((c) => c.rated).sort((a, b) => a.place - b.place);
+  const leaders = (m, rank, role) => rated(m, role).filter((r) => !rank || r.card.player.rank === rank);
+  // The ranks that have somebody rated, best first
+  const ranksOf = (m) => H.RANKS.filter((rank) => cards(m).list.some((c) => c.rated && c.player.rank === rank));
 
   // A top player's card. place: 1, 2 or 3, or nothing to show their role instead.
   const PLACES = ["", "1st", "2nd", "3rd"];
@@ -146,36 +145,32 @@
   }
 
   // The pop-up with a player's full stats. Its arrows step through ids.
-  function openPlayer(m, ids, id, opener, tier) {
+  function openPlayer(m, ids, id, opener) {
     const { byId } = cards(m);
     K.openDialog({
       ids: ids.filter((x) => byId.has(x)), id, opener,
       get: (pid) => {
         const c = byId.get(pid), team = c.player.team;
-        return {
-          card: c, team, tier: c.player.tier,
-          rating: K.ratingBlock(leaders(m, tier, c.player.role).find((r) => r.card === c), c.player.role, tier),
-          href: team ? teamHref(team, pid) : "",
-        };
+        return { card: c, team, href: team ? teamHref(team, pid) : "" };
       },
     });
   }
 
   // ---- Joining ---------------------------------------------------------------------
-  // The three steps to playing. m: the league, once it has loaded.
+  // The three steps to playing. m: the league, once it has loaded. (The wins are WINS and ROLE_WINS in league/approval.py.)
   function steps(m) {
     const link = app(), needs = m ? m.prereqs.filter((p) => p.required) : [], to = (page, text) => (link ? `<a href="${esc(app(page))}">${text}</a>` : text);
     return `
       <ol class="join">
         <li><h3>Sign up</h3><p>Open ${link ? `the <a href="${esc(link)}">league app</a>` : "the league app"}, sign in with Discord, and add your BattleTag, main role and favourite hero.</p></li>
-        <li><h3>Get checked</h3><p>An admin confirms a few things before your first match. Your ranks decide which tier you play in.</p>
+        <li><h3>Get checked</h3><p>You need 125 wins over the last four Overwatch seasons, and 25 over the last two on each role you'll play. Send screenshots, and an admin checks them.</p>
           ${needs.length ? `<ul class="needs">${needs.map((p) => `<li>${esc(p.name)}</li>`).join("")}</ul>` : ""}</li>
         <li><h3>Get a team</h3><p>${to("newteam", "Set one up")} with a name and a logo, then send your friends a link to join. Or list yourself as a free agent, and captains can invite you.</p></li>
       </ol>`;
   }
 
   window.KabaParts = {
-    HOUR, plural, clock, day, date, teamHref, tiersOf, startTier, keepTier, tierTabs, side, result, coming, ahead, playing, nextMatch,
-    dots, teamLink, tint, table, place, cards, leaders, splash, openPlayer, steps,
+    HOUR, plural, clock, day, date, teamHref, points, side, result, coming, ahead, playing, nextMatch,
+    dots, teamLink, tint, place, cards, leaders, ranksOf, splash, openPlayer, steps,
   };
 })();

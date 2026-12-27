@@ -55,15 +55,16 @@
     return Object.assign({
       grid: { color: C.grid, drawTicks: false },
       border: { display: false },
-      ticks: { color: C.text2, padding: 6, font: { family: C.font } },
+      ticks: { color: C.text2, padding: 6, font: { family: C.font, size: TEXT } },
     }, extra || {});
   }
 
-  // Names down the side of a chart, over as many lines as they need so none is cut off.
+  // Names down the side of a chart, over as many lines as they need so none is cut off. Text grows with the size someone's browser is set to.
+  const TEXT = Math.round(Math.min(20, 0.8125 * parseFloat(getComputedStyle(document.documentElement).fontSize)));
   const pen = document.createElement("canvas").getContext("2d");
   const sideRoom = (width) => Math.min(200, width * 0.4);
   function nameLines(text, room) {
-    pen.font = `12px ${C.font}`;
+    pen.font = `${TEXT}px ${C.font}`;
     const out = [""], fits = (s) => pen.measureText(s).width <= room;
     text.split(" ").forEach((word) => {
       const line = out[out.length - 1] ? `${out[out.length - 1]} ${word}` : word;
@@ -77,12 +78,12 @@
     return out;
   }
   function sideNames(names) {
-    return axisStyle({ grid: { display: false }, ticks: { color: C.text2, padding: 6, font: { family: C.font, size: 12 },
+    return axisStyle({ grid: { display: false }, ticks: { color: C.text2, padding: 6, font: { family: C.font, size: TEXT },
       callback(value) { return nameLines(names[value], sideRoom(this.chart.width)); } } });
   }
   function rowHeight(names, least) { // tall enough for the name with the most lines
     const width = document.documentElement.clientWidth, room = sideRoom((width > 860 ? Math.min(width, 1200) / 2 : width) - 64);
-    return Math.max(least, ...names.map((n) => nameLines(n, room).length * 15 + 8));
+    return Math.max(least, ...names.map((n) => nameLines(n, room).length * TEXT * 1.25 + 8));
   }
 
   // 1. Prerequisite completion: share of registered players who have each one.
@@ -145,7 +146,7 @@
           display: true,
           position: "top",
           align: "start",
-          labels: { color: C.text2, boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 3, font: { family: C.font } },
+          labels: { color: C.text2, boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 3, font: { family: C.font, size: TEXT } },
         };
         const max = Math.max(...teams.map((t) => t.members.length));
         opts.scales = {
@@ -266,6 +267,7 @@
       return;
     }
     Chart.defaults.font.family = C.font;
+    Chart.defaults.font.size = TEXT;
     Chart.defaults.color = C.text2;
     parts.forEach((p) => p.draw());
   }

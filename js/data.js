@@ -126,7 +126,7 @@
 
     const teams = raw.teams
       .filter((t) => t.team_id)
-      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, createdAt: t.created_at || "", tier: t.tier || "", logo: t.logo || "", members: [] }));
+      .map((t) => ({ id: t.team_id, name: t.team_name || t.team_id, captainId: t.captain_discord_id, createdAt: t.created_at || "", logo: t.logo || "", members: [] }));
     const teamById = new Map(teams.map((t) => [t.id, t]));
 
     const players = raw.players
@@ -140,7 +140,8 @@
           battletag: p.battletag || "",
           role: p.role || "",
           hero: p.hero || "", // their favourite, for before they have any stats
-          tier: p.tier || (teamById.get(p.team_id) || {}).tier || "",
+          rank: p.peak || "", // their highest, once an admin has confirmed it. It sets their points (see herostats.js)
+          plays: p.peak ? ["Tank", "DPS", "Support"].filter((r) => !p.roles || p.roles.split(/\s+/).includes(r)) : [], // the roles they're approved for
           teamId: p.team_id || "",
           team,
           registeredAt: parseDate(p.registered_at),
@@ -267,8 +268,7 @@
       .map((f) => {
         const status = (f.status || "scheduled").toLowerCase();
         const team1 = teamById.get(f.team1_id), team2 = teamById.get(f.team2_id);
-        return { id: f.fixture_id, week: f.week || "", team1, team2, tier: team1.tier === team2.tier ? team1.tier : "",
-          start: start(f.starts_at), status, open: status === "scheduled", matchId: f.match_id || "", note: f.note || "",
+        return { id: f.fixture_id, week: f.week || "", team1, team2, start: start(f.starts_at), status, open: status === "scheduled", matchId: f.match_id || "", note: f.note || "",
           watch: STREAMS.test(f.watch_url || "") ? f.watch_url : "" };
       });
     const times = list.filter((f) => f.start).map((f) => +f.start);

@@ -15,6 +15,7 @@ window.KABA_CONFIG = {
 
   leagueName: "Kaba League",
   tagline: "Overwatch community league",
+  season: "Season 0", // the league's own, not Overwatch's. Change it when the next one begins
   logo: "assets/logo.svg", // swap for your own logo file (square works best)
 
   // The league app's web address. Leave "" to hide the links to it.

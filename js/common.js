@@ -18,7 +18,6 @@
   ];
 
   // A link to one of the site's pages that stays in the same league, demo or real.
-  // Pass "" to keep a setting in the address (All tiers is tier=).
   function href(file, settings = {}) {
     const q = new URLSearchParams(Object.entries(settings).filter(([, v]) => v !== undefined && v !== null)).toString();
     const s = [q, MODE].filter(Boolean).join("&");
@@ -148,7 +147,7 @@
     if (!room) return; // it's on a part of the page that isn't showing
     const most = parseFloat(getComputedStyle(el).fontSize), one = Math.min(most, (most * room) / wide(el));
     let size = one;
-    if (one < +el.dataset.fit) {
+    if (one < Math.min(most, +el.dataset.fit)) {
       const parts = [...el.childNodes].filter((x) => x.nodeType === 3).map(wide);
       size = Math.min(most * 0.8, (most * room) / Math.max(1, ...parts));
       el.classList.remove("one");

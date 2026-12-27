@@ -1,11 +1,13 @@
 // Hero stats shared by the team view: sums the PlayerStats rows per player and
-// hero, ranks each stat against the same tier on that hero, and picks each
+// hero, ranks each stat against everyone else on that hero, and picks each
 // player's best stat. Stats come from the PlayerStats tab (one row per player,
 // per map, per hero, from the Workshop log).
 (function () {
   "use strict";
-  // League tiers, top first (keep in step with TIERS in league/schema.py).
-  const TIERS = ["Tier 1", "Tier 2", "Tier 3", "Tier 4", "Tier 5"];
+  // What each Overwatch rank is worth in a line-up, best first (keep in step with RANK_POINTS in league/schema.py).
+  const POINTS = { Champion: 8, Grandmaster: 7, Master: 6, Diamond: 5, Emerald: 4, Platinum: 3, Gold: 2, Silver: 1, Bronze: 1 };
+  const RANKS = Object.keys(POINTS);
+  const MOST = 25; // what the five who play can be worth between them (MAX_POINTS in league/schema.py)
 
   // Used to pick which stats make sense for a hero. Heroes missing from this
   // list (new releases) fall back to the player's registered role.
@@ -17,7 +19,7 @@
   ].forEach(([role, names]) => names.split(" ").forEach((h) => { HERO_ROLES[h.replace(/_/g, " ")] = role; }));
 
   const MIN_SECONDS = 600; // 10 minutes on a hero before a player is ranked on it
-  const MIN_POOL = 3; // fewer than this in a tier: compare across all tiers instead
+  const MIN_POOL = 3; // a stat needs this many players before it's an honour to be near the top of it
 
   const STATS = [
     { key: "eliminations", label: "Eliminations", weight: 3 },
@@ -107,15 +109,7 @@
       const main = card.main;
       card.role = roleOf(main.hero, player);
       card.ranked = main.seconds >= MIN_SECONDS;
-      const everyone = onHero.get(main.hero) || [];
-      const sameTier = player.tier ? everyone.filter((e) => e.player.tier === player.tier) : [];
-      if (player.tier && (sameTier.length >= MIN_POOL || sameTier.length >= everyone.length)) {
-        card.pool = sameTier;
-        card.scope = player.tier;
-      } else {
-        card.pool = everyone;
-        card.scope = "";
-      }
+      card.pool = onHero.get(main.hero) || [];
 
       card.lines = statsFor(card.role).map((stat) => ({
         stat,
@@ -142,12 +136,13 @@
     return addHonours(buildCards(model));
   }
 
-  // --- Top 10s and fire ---------------------------------------------------------
-  // Each player's key stats over all their heroes, ranked within their tier.
-  // Role stats (healing, damage blocked) only compare players of that role, and
-  // as that pool is smaller, only its top quarter counts.
-  // Fire is for the best rated in each role in a tier: 1st "inferno" (purple),
-  // 2nd "blaze" (orange), 3rd "charged" (green). While few are ranked, only the top half burn.
+  // --- Honours and fire ---------------------------------------------------------
+  // Each player's key stats over all their heroes, among the players at the same rank.
+  // The top quarter count, and never more than ten. Role stats (healing, damage
+  // blocked) only compare players of that role.
+  // Fire is for the best rated in each role at each rank: 1st "inferno" (purple), 2nd "blaze"
+  // (orange), 3rd "charged" (green). The 2nd and 3rd only get it if they're in the top third.
+  // Until anyone's rank is confirmed, everyone's in one group.
   const KEY_STATS = ["eliminations", "final_blows", "hero_damage", "healing", "damage_blocked"]
     .map((k) => STATS.find((s) => s.key === k));
   const MIN_TOTAL = 1200; // 20 minutes played before a player appears in the top 10s
@@ -164,28 +159,26 @@
       });
       c.honours = [];
     });
-    const tiers = new Map();
-    ok.forEach((c) => {
-      const t = c.player.tier || "";
-      if (!tiers.has(t)) tiers.set(t, []);
-      tiers.get(t).push(c);
-    });
-    tiers.forEach((group, tier) => {
+    const ranks = RANKS.filter((x) => cards.some((c) => c.player.rank === x));
+    const leaders = Object.keys(ROLE_STATS).map((role) => roleLeaders(ok, role));
+    leaders.flat().forEach((r) => { r.card.rated = r; });
+    (ranks.length ? ranks : [""]).forEach((rank) => {
+      const group = ok.filter((c) => c.player.rank === rank);
       KEY_STATS.forEach((s) => {
-        const pool = group.filter((c) => (!s.roles || s.roles.includes(c.player.role)) && (c.overall[s.key] > 0 || s.lower));
+        const pool = group.filter((c) => (!s.roles || s.roles.includes(c.player.role)) && c.overall[s.key] > 0);
         if (pool.length < MIN_POOL) return;
-        const cut = s.roles ? Math.max(1, Math.floor(pool.length / 4)) : Math.min(TOP, pool.length);
-        const sorted = pool.slice().sort((a, b) => (s.lower ? a.overall[s.key] - b.overall[s.key] : b.overall[s.key] - a.overall[s.key]));
-        sorted.forEach((c, i) => {
-          const rank = 1 + sorted.findIndex((x) => x.overall[s.key] === c.overall[s.key]);
-          if (rank <= cut) c.honours.push({ stat: s, rank, n: pool.length, value: c.overall[s.key], scope: tier });
+        const cut = Math.min(TOP, Math.max(1, Math.floor(pool.length / 4)));
+        pool.forEach((c) => {
+          const place = 1 + pool.filter((o) => o.overall[s.key] > c.overall[s.key]).length;
+          if (place <= cut) c.honours.push({ stat: s, rank: place, n: pool.length, value: c.overall[s.key], scope: rank });
         });
       });
-      Object.keys(ROLE_STATS).forEach((role) => {
-        const ranked = roleLeaders(group, role);
-        ranked.forEach((r, i) => {
-          r.card.rated = r;
-          r.card.fx = i < Math.min(PODIUM.length, Math.floor(ranked.length / 2)) ? PODIUM[i] : "";
+      leaders.forEach((all) => {
+        const same = all.filter((r) => r.card.player.rank === rank);
+        same.forEach((r, i) => {
+          r.card.place = i + 1;
+          r.card.of = same.length;
+          r.card.fx = same.length > 1 && i < Math.max(1, Math.min(PODIUM.length, Math.floor(same.length / 3))) ? PODIUM[i] : "";
         });
       });
     });
@@ -206,8 +199,8 @@
     Support: ["healing", "assists", "eliminations", "deaths"],
   };
 
-  // cards: one tier's (or the whole league's) cards. Returns the role's players, best first,
-  // each with their place, rating and how they did on each stat.
+  // cards: the whole league's, as a rating compares everyone in the role. Returns the role's
+  // players, best first, each with their place, rating and how they did on each stat.
   function roleLeaders(cards, role) {
     const keys = ROLE_STATS[role] || [];
     const group = cards.filter((c) => c.overall && c.player.role === role);
@@ -250,7 +243,7 @@
     return s.toUpperCase();
   }
   function poolName(card) {
-    return `${card.scope ? `${card.scope} ` : ""}${card.main.hero} players${card.scope ? "" : " (all tiers)"}`;
+    return `${card.main.hero} players`;
   }
 
   const ICONS = {
@@ -260,7 +253,7 @@
   };
 
   window.KabaHeroes = {
-    buildCards: buildAll, roleOf, fmt, unit, duration, monogram, poolName, ICONS, TIERS, STATS,
+    buildCards: buildAll, roleOf, fmt, unit, duration, monogram, poolName, ICONS, POINTS, RANKS, MOST, STATS,
     MIN_SECONDS, MIN_POOL, KEY_STATS, MIN_TOTAL, TOP, ROLE_STATS, roleLeaders,
   };
 })();

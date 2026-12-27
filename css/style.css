@@ -140,6 +140,14 @@ footer p { margin: 6px 0 0; }
 
 @media (max-width: 900px) { .join { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
+/* How points work: what each rank is worth, and some fives */
+.worths, .fives { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.worths { grid-template-columns: repeat(9, minmax(0, 1fr)); } .worths li { display: grid; justify-items: center; gap: 2px; padding: 11px 4px 9px; border: 1px solid var(--border); border-radius: var(--c2); background: var(--surface); color: var(--pale); font-size: var(--t2); font-weight: 700; } .worths b { color: var(--text); font: 400 var(--t6)/1 var(--display); }
+.fives { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 12px; } .fives li { display: flex; flex-direction: column; gap: 9px; padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--c3); background: var(--surface); } .fives li.over { border-color: color-mix(in srgb, var(--bad) 60%, var(--border)); }
+.fives p { display: flex; flex: 1; align-items: start; justify-content: space-between; gap: 12px; margin: 0; line-height: 1.3; } .fives strong { flex: none; font: 400 var(--t5)/1 var(--display); } .fives strong small { color: var(--text-2); font: 600 var(--t1)/1 var(--font); } .fives li > small { color: var(--pale); font-size: var(--t2); } .fives .over :is(strong, li > small) { color: #ffa39d; }
+.gauge { display: flex; gap: 2px; height: 28px; overflow: hidden; border-radius: 9px; background: var(--page); } .gauge i { display: grid; flex: 0 1 0; place-items: center; min-width: 0; background: var(--role); color: #0a1020; font: 400 var(--t3)/1 var(--display); }
+@media (max-width: 960px) { .worths { grid-template-columns: repeat(auto-fit, minmax(max(5.6rem, 28%), 1fr)); } }
+
 /* What else there is */
 .perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .perk { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 16px 18px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--role) 45%, var(--surface-2)); border-radius: var(--c3); background: linear-gradient(120deg, var(--surface) 20%, color-mix(in srgb, var(--role) 40%, var(--surface))); color: var(--pale); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
@@ -160,7 +168,7 @@ footer p { margin: 6px 0 0; }
 .charts > * { min-width: 0; }
 .charts .wide { grid-column: 1 / -1; }
 .chart-box { position: relative; width: 100%; }
-details.table-view { margin-top: 10px; font-size: var(--t2); } details.table-view :is(th, td) { white-space: normal; } details.table-view :is(th, td):first-child { min-width: min(7.5em, 34vw); overflow-wrap: anywhere; }
+details.table-view { margin-top: 10px; overflow-x: auto; font-size: var(--t2); } details.table-view :is(th, td) { white-space: normal; } details.table-view :is(th, td):first-child { min-width: min(7.5em, 34vw); overflow-wrap: anywhere; }
 details.table-view summary { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--accent-2); font-weight: 700; cursor: pointer; }
 @media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .charts { grid-template-columns: minmax(0, 1fr); } }
 
@@ -232,8 +240,8 @@ a.fx-side:hover > :last-child { text-decoration: underline; }
 
 /* Fixtures */
 .fx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 16px; }
-.fx-bar .tier-tabs { margin: 0; }
-.fx-bar .btn { margin-left: auto; } .fx-bar .tier-tabs + .tier-tabs { padding-left: 12px; border-left: 1px solid var(--border); }
+.fx-bar .tabs { margin: 0; }
+.fx-bar .btn { margin-left: auto; }
 .fx-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 30px 22px; align-items: start; margin-top: 28px; }
 .fx-week { min-width: 0; } .fx-week h2 { margin: 0; font-size: var(--t5); }
 .fx-week h3 { margin: 14px 0 8px; color: var(--text-2); font: 700 var(--t2)/1.3 var(--font); } .fx-week h2 + .rows { margin-top: 10px; }
@@ -261,7 +269,7 @@ th { color: var(--text-2); font-size: var(--t1); font-weight: 600; }
 .diff-pos { color: var(--good); } .diff-neg { color: var(--bad); }
 .form { width: 1%; padding-left: 16px; white-space: nowrap; }
 
-/* A tier's table: each row in its team's colour */
+/* The league's table: each row in its team's colour */
 table.standings { border-collapse: separate; border-spacing: 0 5px; }
 table.standings th { padding-block: 4px; border: 0; }
 table.standings td { padding-block: 6px; border: 0; background: color-mix(in srgb, var(--w) 17%, var(--surface)); }
@@ -280,7 +288,7 @@ table.players tbody tr:hover { background: #ffffff08; }
 .p-who small { color: var(--text-2); font-size: var(--t2); overflow-wrap: anywhere; }
 .p-role { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--c1); background: color-mix(in srgb, var(--role, #8b93a7) 22%, var(--surface-2)); }
 .p-role svg { width: 21px; fill: var(--role, #8b93a7); stroke: var(--role, #8b93a7); }
-.p-tier, .p-state { white-space: nowrap; }
+.p-rank { font-weight: 600; } .p-rank, .p-state { white-space: nowrap; }
 
 /* How to join: what an admin has to confirm */
 .prereq-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -373,7 +381,7 @@ table.heat td.cell.none { color: var(--text-2); }
 .tv-next { display: block; width: fit-content; margin-top: 5px; font-size: var(--t2); }
 .tv-form { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .tv-form-label { white-space: nowrap; color: var(--text-2); font-size: var(--t1); font-weight: 700; margin-right: 2px; }
-.tv-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t1); font-weight: 900; border: 2px solid; }
+.tv-dot { width: 1.375rem; height: 1.375rem; border-radius: 50%; display: grid; place-items: center; font-size: var(--t1); font-weight: 900; border: 2px solid; }
 .tv-dot.win { color: var(--good); border-color: var(--good); background: #39d18a26; }
 .tv-dot.loss { color: var(--bad); border-color: var(--bad); background: #ff5f5726; }
 
@@ -461,6 +469,8 @@ table.heat td.cell.none { color: var(--text-2); }
 .tv-rc-icon svg { display: block; fill: var(--role); stroke: var(--role); }
 .tv-rc-name { display: block; margin: 7px 8px 0; font: 400 var(--t4)/1.1 var(--display); text-align: left; }
 .tv-rc-hero { margin-top: 2px; padding: 0 8px; color: var(--text-2); font-size: var(--t1); font-weight: 600; line-height: 1.3; text-align: left; }
+.tv-rc-rank { margin-top: 1px; padding: 0 6px 0 8px; color: var(--pale); font-size: var(--t1); font-weight: 600; line-height: 1.3; text-align: left; }
+.tv-rc-pts { position: absolute; z-index: 2; top: 6px; right: 6px; min-width: 26px; padding: 3px 6px 2px; border-radius: 8px; background: #0a0d16eb; color: var(--text); font: 400 var(--t4)/1.05 var(--display); text-align: center; } .tv-rc-pts b { font-weight: 400; }
 .tv-c { font-size: var(--t1); font-style: normal; color: var(--on-accent); background: var(--accent-2); border-radius: var(--pill); padding: 0 4px; vertical-align: middle; }
 .tv-rc-sel { min-height: 22px; margin-top: auto; padding: 3px 8px; font-size: var(--t1); font-weight: 800; color: var(--text-2); }
 .tv-rc[aria-pressed="true"] { background: var(--accent); transform: translateY(-4px); }
@@ -512,11 +522,11 @@ table.heat td.cell.none { color: var(--text-2); }
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(60% 90% at 50% 40%, transparent 40%, rgba(10, 13, 22, 0.55)), linear-gradient(0deg, color-mix(in srgb, var(--role) 18%, transparent), transparent 40%);
 }
-/* Tier tabs */
-.tier-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-.tier-tab { min-height: 44px; font: 700 var(--t2)/1.2 var(--font); color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); padding: 0 18px; cursor: pointer; }
-.tier-tab:hover { color: var(--text); }
-.tier-tab[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+/* A row of choices, like ranks or roles */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tab { min-height: 44px; font: 700 var(--t2)/1.2 var(--font); color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--pill); padding: 0 18px; cursor: pointer; }
+.tab:hover { color: var(--text); }
+.tab[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 /* ---- Teams by their crests: a row of small ones to pick from, or the big ones on the Teams page ---- */
 .ts-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; margin: 0 0 16px; }
 .ts-team {
@@ -549,7 +559,7 @@ table.heat td.cell.none { color: var(--text-2); }
 .tv-team-name { font-size: var(--t6); }
 .tv-key { color: var(--pale); font-size: var(--t1); margin: 10px 2px 0; }
 
-/* ---- Fire for the best three in each role and tier: 1st, 2nd and 3rd ---- */
+/* ---- Fire for the best in each role at each rank: 1st, 2nd and 3rd ---- */
 .fx-inferno { --fx1: #8f1cff; --fx2: #e040fb; --fx3: #ffd1ff; }
 .fx-blaze { --fx1: #ff3d00; --fx2: #ffa000; --fx3: #fff3b0; }
 .fx-charged { --fx1: #00b83a; --fx2: #39ff14; --fx3: #e6ffb8; }
@@ -593,7 +603,7 @@ table.heat td.cell.none { color: var(--text-2); }
   font: 400 var(--t3)/1.25 var(--display); text-align: left; color: var(--fx3); background: #0a0d16eb;
 }
 .tv-rc.fx-inferno[aria-pressed="true"] .tv-rc-sel, .tv-rc.fx-blaze[aria-pressed="true"] .tv-rc-sel, .tv-rc.fx-charged[aria-pressed="true"] .tv-rc-sel { background: var(--fx2); color: #10131c; }
-.tv-fx-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--pill); font-size: var(--t1); font-style: normal; vertical-align: 1px;
+.tv-fx-dot { display: inline-grid; place-items: center; min-width: 1.125rem; height: 1.125rem; padding: 0 4px; border-radius: var(--pill); font-size: var(--t1); font-style: normal; vertical-align: 1px;
   background: color-mix(in srgb, var(--fx1) 35%, #10131c); border: 1px solid var(--fx2); color: var(--fx3); }
 @media (prefers-reduced-motion: reduce) { .fx-embers { display: none; } }
 /* A team's name with its crest, in tables and lists */
@@ -705,11 +715,10 @@ html:has(dialog[open]) { overflow: hidden; }
 
 /* PC */
 @media (min-width: 1200px) {
-  #ts.picked { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 14px; }
-  #ts.picked .tier-tabs, #ts.picked .ts-row { margin: 0; }
-  #ts.picked .tier-tabs { flex-wrap: nowrap; }
-  #ts.picked .ts-team { padding: 6px 10px; }
-  #ts.picked .ts-crest { width: 36px; }
+  #ts.picked { margin-bottom: 14px; }
+  #ts.picked .ts-row { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 6px; margin: 0; }
+  #ts.picked .ts-team { grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: auto; column-gap: 8px; padding: 5px 9px; }
+  #ts.picked .ts-crest { grid-row: auto; width: 32px; } #ts.picked .ts-name { font-size: var(--t2); } #ts.picked .ts-rec { display: none; }
 
   /* The stat card runs the full height, so the roster fits on screen beside it. */
   .tv { scroll-margin-top: 120px; grid-template-columns: 310px minmax(0, 1fr) 350px; grid-template-rows: minmax(430px, 1fr) auto; grid-template-areas: "left stage card" "roster roster card"; }
@@ -725,7 +734,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .tv-most { gap: 4px; }
   .tv-most-row { padding: 3px 8px; line-height: 1.3; }
   .tv-card { background: #0d1220; border-left: 1px solid rgba(255, 255, 255, 0.08); }
-  .tv-roster { padding: 26px 12px 14px; }
+  .tv-roster { gap: 6px; padding: 26px 12px 14px; }
   .tv-rc { flex: 1 1 0; min-width: 96px; max-width: 190px; }
   .tv-rc-art { height: 104px; }
 
@@ -770,7 +779,8 @@ html:has(dialog[open]) { overflow: hidden; }
   #notice:not(:empty) { padding: 7px 14px; font-size: var(--t1); }
   .part { margin-top: 34px; }
   .panel { padding: 16px 14px; }
-  .tier-tab { flex: 1 1 0; padding: 0 4px; white-space: nowrap; }
+  .tab { flex: 1 1 0; padding: 0 4px; white-space: nowrap; }
+  .tabs.scroll { flex-wrap: nowrap; margin-inline: -14px; padding-inline: 14px; overflow-x: auto; scrollbar-width: none; } .tabs.scroll::-webkit-scrollbar { display: none; } .tabs.scroll .tab { flex: none; padding: 0 15px; }
 
   /* Front page: the heroes above the words */
   .door .wrap { min-height: 0; padding-block: 196px 26px; }
@@ -782,6 +792,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .join, .perks { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .join > li { padding: 14px 14px 15px 56px; } .join > li::before { top: 12px; left: 16px; font-size: var(--t7); }
   .perk { min-height: 132px; padding: 14px 16px; }
+  .fives { gap: 8px; margin-top: 8px; } .fives li:not(.over) > small { display: none; }
 
   /* Matches */
   .fx-next { gap: 2px 12px; padding: 0 14px 16px; background: linear-gradient(transparent 104px, #0a0d16 134px), linear-gradient(100deg, color-mix(in srgb, var(--a, var(--surface)) 76%, #0a0d16), color-mix(in srgb, var(--a, var(--surface)) 34%, #0a0d16) 49%, color-mix(in srgb, var(--b, var(--surface)) 34%, #0a0d16) 51%, color-mix(in srgb, var(--b, var(--surface)) 76%, #0a0d16)), #0a0d16; }
@@ -799,19 +810,18 @@ html:has(dialog[open]) { overflow: hidden; }
   .early { grid-template-columns: minmax(0, 1fr); }
   .fx-row { grid-template-columns: minmax(0, 1fr) minmax(52px, auto) minmax(0, 1fr); gap: 0 6px; padding-inline: 8px; font-size: var(--t2); }
   .fx-row .fx-side { gap: 7px; } .fx-row .fx-crest { width: 28px; }
-  .fx-bar .tier-tabs, .fx-bar > a.btn { flex: 1 1 100%; }
+  .fx-bar .tabs, .fx-bar > a.btn { flex: 1 1 100%; }
   .fx-pick { flex: 1; } .fx-pick select { width: 100%; }
-  .fx-bar .tier-tabs + .tier-tabs { padding: 0; border: 0; }
 
   /* Players: a line or two each */
   .filters input { flex-basis: 100%; } .filters select { flex: 1 1 6.7rem; padding-inline: 10px 24px; background-position: right 14px center, right 8px center; }
   table.players, table.players tbody { display: block; }
   table.players thead { display: none; }
-  table.players tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  table.players tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   table.players td { padding: 0; border: 0; }
-  table.players .p-who { grid-area: 1 / 1; } table.players .p-state { grid-area: 1 / 2; }
-  table.players .p-team, table.players .p-needs { grid-column: 1 / -1; margin-left: 50px; }
-  table.players .p-tier, table.players .p-needs:empty { display: none; }
+  table.players .p-who { grid-area: 1 / 1 / 2 / 3; } table.players .p-state { grid-area: 1 / 3; }
+  table.players .p-team { grid-area: 2 / 1; margin-left: 50px; } table.players .p-needs { grid-area: 3 / 1 / 4 / 4; margin-left: 50px; }
+  table.players .p-rank { grid-area: 2 / 2 / 3 / 4; color: var(--pale); font-size: var(--t2); text-align: right; } table.players :is(.p-rank, .p-needs):empty { display: none; }
   table.players .p-team { font-size: var(--t2); } .p-team .lb-crest { width: 22px; } .p-team .lb-team { min-height: 40px; }
 
   /* Teams: crest chips */
@@ -846,7 +856,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .tv-rc[aria-pressed="true"] { transform: none; }
   .tv-rc[aria-pressed="true"]:not([class*="fx-"]) { background: rgba(255, 255, 255, 0.10); }
   .tv-rc-art { height: 104px; }
-  .tv-rc-hero { padding-bottom: 9px; }
+  .tv-rc-inner { padding-bottom: 9px; }
 
   /* Leaderboards: one section at a time, chosen from a bar that stays under the menu */
   .lb-sections { position: sticky; top: calc(var(--nav-h) + 4px); z-index: 5; margin-bottom: 10px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
@@ -864,7 +874,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .lb-card.first .lb-card-in { height: 250px; }
   .lb-card:not(.first) .lb-card-in { height: 226px; }
   .trio .lb-card.first { grid-column: 1 / -1; } .trio .lb-card.first .lb-card-in { height: 230px; }
-  .trio .lb-card.first :is(.lb-card-name, .lb-rating) { font-size: var(--t6); }
+  .trio .lb-card.first :is(.lb-card-name, .lb-rating) { font-size: var(--t6); } .trio .lb-card:not(.first) .lb-place.role { gap: 5px; padding: 4px 8px 5px 7px; font-size: var(--t2); }
 
   table.standings { font-size: var(--t2); }
   table.standings th, table.standings td { padding-left: 4px; padding-right: 4px; }
@@ -891,6 +901,10 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 @keyframes lb-up { from { transform: translateY(60%); opacity: 0.4; } }
 
+/* Not much room for words: a small phone, or one set to big text */
+@media (max-width: 23.75em) {
+  table.players .p-team { grid-area: 2 / 1 / 3 / 4; } table.players .p-rank { grid-area: 3 / 1 / 4 / 4; margin-left: 50px; text-align: left; } table.players .p-needs { grid-area: 4 / 1 / 5 / 4; }
+}
 /* The smallest phones */
 @media (max-width: 380px) {
   .mini .form { display: none; }
@@ -899,4 +913,23 @@ html:has(dialog[open]) { overflow: hidden; }
   .lb-card:not(.first) .lb-role-name { position: absolute; clip-path: inset(50%); }
 }
 @media (max-width: 350px) { .lb-card:not(.first) .lb-card-crest { display: none; } }
+/* The smallest phones, or big text on a bigger one: each team's numbers go under its name */
+@media (max-width: 22em) {
+  table.standings, table.standings tbody { display: block; } table.standings thead { display: none; }
+  table.standings tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; margin-bottom: 8px; padding: 8px 10px; border-left: 4px solid var(--w); border-radius: var(--c2); background: color-mix(in srgb, var(--w) 17%, var(--surface-2)); }
+  table.standings tr td { padding: 0; border: 0 !important; background: none !important; } table.standings .rank { width: auto; } table.standings .team-name { flex: 1 1 calc(100% - 2.6rem); min-width: 0; }
+  table.standings .num::before { content: attr(data-of) " "; color: var(--pale); font-size: var(--t1); }
+}
+/* Big text on a phone: rows stack, so that no name has to break in the middle of a word */
+@media (max-width: 18em) {
+  .join > li { padding-left: calc(20px + 1.8rem); } .fx-pick, .fx-bar .btn { flex: 1 1 100%; } .seg { flex-wrap: wrap; } .seg button { flex: 1 1 auto; padding-inline: 10px; } .lb-sections { position: static; }
+  .worths { grid-template-columns: minmax(0, 1fr); gap: 5px; } .worths li { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px 5px; }
+  .fx-row, .fx-week .fx-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .fx-row .fx-side.left, .fx-row .fx-side.right { flex-direction: row; justify-content: center; min-height: 0; text-align: left; }
+  .fx-next { grid-template-columns: minmax(0, 1fr); background: #0a0d16; box-shadow: inset 5px 0 0 var(--a), inset -5px 0 0 var(--b); }
+  .fx-next .fx-side.left, .fx-next .fx-side.right { flex-direction: row; gap: 12px; margin: 0; text-align: left; } .fx-next .fx-crest { width: 56px; } .fx-next-mid b { padding-left: 14px; }
+  table.players tr { grid-template-columns: minmax(0, 1fr); gap: 6px; } table.players :is(.p-who, .p-team, .p-rank, .p-state, .p-needs) { grid-area: auto; margin-left: 0; text-align: left; } .p-team .lb-team { min-height: 0; }
+  .ts-row:not(.big) { grid-auto-columns: 6rem; } .tv-map-ring { width: 2.9rem; height: 2.9rem; } .tv-map-ring span { font-size: var(--t1); } .tv-form { flex-wrap: wrap; } .tv-form > * { flex: none; }
+  .page-title { font-size: min(var(--t6), 14vw); } .fives p { flex-direction: column; gap: 4px; } .prereq .head { flex-wrap: wrap; } :is(.ra-stats, .tv-stats) li { grid-template-columns: minmax(0, 1fr) auto; } :is(.ra-stats, .tv-stats) li > :first-child { grid-column: 1 / -1; }
+  .lb-dialog-head { flex-wrap: wrap; } .lb-dialog-head .btn { margin-left: 0; } details.table-view :is(th, td):first-child { min-width: min(7.5em, 46vw); }
+}
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
