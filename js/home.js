@@ -43,12 +43,15 @@
   const perk = (page, title, text, hero, role) => `<a class="perk" href="${esc(app(page))}" data-role="${role}">
     <span class="perk-art" aria-hidden="true">${K.fullArt(hero, "door-img")}</span><b>${title}</b><span>${text}</span></a>`;
 
-  // Before the first match: how things are shaping up
+  // Before the first match: when sign-ups start, and how things are shaping up
   function early(m) {
-    const fact = (n, label) => `<span><b>${n}</b>${label}</span>`;
-    if (!m.players.length) return '<section class="fx-next early"><p class="fx-next-top"><b>Sign-ups are open</b></p><p class="early-facts">Nobody has joined yet, so you could be the first.</p></section>';
-    return `<section class="fx-next early"><p class="fx-next-top"><b>${m.fixtures.length || m.matches.length ? "No matches to come right now" : `${esc(cfg.season || "The season")} hasn't started yet`}</b></p>
-      <p class="early-facts">${fact(m.players.length, m.players.length === 1 ? "player" : "players")}${fact(m.teams.length, m.teams.length === 1 ? "team" : "teams")}${fact(m.freeAgents.length, m.freeAgents.length === 1 ? "free agent" : "free agents")}</p></section>`;
+    const fact = (n, label) => `<span><b>${n}</b>${label}</span>`, [on, meanwhile] = P.early();
+    const title = on ? `Sign-ups start on ${on}` : !m.players.length ? "Sign-ups are open"
+      : m.fixtures.length || m.matches.length ? "No matches to come right now" : `${esc(cfg.season || "The season")} hasn't started yet`;
+    const facts = m.players.length ? fact(m.players.length, m.players.length === 1 ? "player" : "players") + fact(m.teams.length, m.teams.length === 1 ? "team" : "teams")
+      + fact(m.freeAgents.length, m.freeAgents.length === 1 ? "free agent" : "free agents")
+      : on ? "" : "Nobody has joined yet, so you could be the first.";
+    return `<section class="fx-next early"><p class="fx-next-top"><b>${title}</b></p>${on ? `<p>${meanwhile}</p>` : ""}${facts ? `<p class="early-facts">${facts}</p>` : ""}</section>`;
   }
 
   // The top of the table, and the best player in each role

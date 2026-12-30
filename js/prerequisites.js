@@ -26,10 +26,11 @@
   }
 
   function render(m, root) {
-    const need = m.prereqs.filter((p) => p.required), nice = m.prereqs.filter((p) => !p.required), link = app("checks");
+    const need = m.prereqs.filter((p) => p.required), nice = m.prereqs.filter((p) => !p.required), link = app("checks"), [on, meanwhile] = P.early();
     root.innerHTML = `
       <h1 class="page-title">How to join</h1>
       <p class="page-sub">Anyone can sign up${cfg.season ? ` for ${esc(cfg.season)}` : ""}. You don't need a team first.</p>
+      ${on ? `<p class="panel starts"><b>Sign-ups start on ${on}.</b> ${meanwhile}</p>` : ""}
       ${P.steps(m)}
       <section class="part"><h2>What you need before you can play</h2>
         <p class="page-sub">Kaba Bot or an admin confirms each one. Until every <strong>required</strong> one is done, you can be on a team but you can't play.</p>

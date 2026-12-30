@@ -6,6 +6,7 @@
   const H = window.KabaHeroes;
   const C = window.KabaCrest;
   const K = window.KabaCard;
+  const cfg = window.KABA_CONFIG || {};
   const HOUR = 3600e3;
 
   const teamHref = (t, player) => href("team.html", { team: t.id, player });
@@ -157,6 +158,12 @@
   }
 
   // ---- Joining ---------------------------------------------------------------------
+  // Until sign-ups start: the day they do, and what that means for anyone who can't wait. Empty once they have, or if there's no date.
+  function early() {
+    const at = new Date(`${cfg.signUpsOpen}T00:00:00`);
+    return new Date() < at ? [at.toLocaleDateString([], { day: "numeric", month: "long" }).replace(/ /g, "\u00a0"), "You can register now, but admins won't check anyone before then."] : [];
+  }
+
   // The three steps to playing. m: the league, once it has loaded. (The wins are WINS and ROLE_WINS in league/approval.py.)
   function steps(m) {
     const link = app(), needs = m ? m.prereqs.filter((p) => p.required) : [], to = (page, text) => (link ? `<a href="${esc(app(page))}">${text}</a>` : text);
@@ -171,6 +178,6 @@
 
   window.KabaParts = {
     HOUR, plural, clock, day, date, teamHref, points, side, result, coming, ahead, playing, nextMatch,
-    dots, teamLink, tint, place, cards, leaders, ranksOf, splash, openPlayer, steps,
+    dots, teamLink, tint, place, cards, leaders, ranksOf, splash, openPlayer, early, steps,
   };
 })();

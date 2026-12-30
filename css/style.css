@@ -233,7 +233,7 @@ a.fx-side:hover > :last-child { text-decoration: underline; }
 .fx-next-mid strong { font-size: clamp(var(--t7), 4vw, var(--t8)); font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fx-next-mid span { color: var(--pale); font: 600 var(--t2)/1.3 var(--font); }
 .fx-next .fx-next-go { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
-.early { grid-template-columns: minmax(0, 1fr); --a: var(--accent); --b: var(--accent); }
+.early { grid-template-columns: minmax(0, 1fr); --a: color-mix(in srgb, var(--accent) 36%, #0a0d16); --b: var(--a); text-align: center; text-wrap: balance; }
 .early .fx-next-top { justify-content: center; } .early .fx-next-top b { font-size: var(--t5); text-transform: none; }
 .early .early-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 40px; margin-top: 8px; color: var(--pale); }
 .early-facts span { display: grid; justify-items: center; } .early-facts b { font: 400 var(--t7)/1.1 var(--display); }
@@ -300,6 +300,7 @@ table.players tbody tr:hover { background: #ffffff08; }
 .prereq .how b { display: block; color: var(--accent-2); font-size: var(--t2); }
 .prereq .done { margin-top: auto; padding-top: 12px; color: var(--text-2); font-size: var(--t2); }
 .help { margin-top: 14px; }
+.starts { margin: 0 0 18px; border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .help p { margin: 0; }
 
 /* What we keep about you: who sees what, and how long for */
@@ -528,7 +529,7 @@ table.heat td.cell.none { color: var(--text-2); }
 @media (max-width: 960px) { .tv-emblem:has(.tv-img-hex) { width: 210px; height: 210px; } }
 /* Full-body hero art behind the selected player */
 .tv-img-full {
-  position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none;
+  position: absolute; top: 0; left: var(--mid, 50%); height: 100%; width: auto; max-width: none;
   transform: translateX(calc(var(--focus, 68) * -1%));
   mask-image: linear-gradient(180deg, #000 72%, transparent);
 }
@@ -536,7 +537,7 @@ table.heat td.cell.none { color: var(--text-2); }
 .tv-splash:has(.tv-img-full) .tv-img-bg { display: none; }
 .tv-splash:has(.tv-img-full)::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(60% 90% at 50% 40%, transparent 40%, rgba(10, 13, 22, 0.55)), linear-gradient(0deg, color-mix(in srgb, var(--role) 18%, transparent), transparent 40%);
+  background: radial-gradient(60% 90% at var(--mid, 50%) 40%, transparent 40%, rgba(10, 13, 22, 0.55)), linear-gradient(0deg, color-mix(in srgb, var(--role) 18%, transparent), transparent 40%);
 }
 /* A row of choices, like ranks or roles */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
@@ -676,6 +677,8 @@ table.heat td.cell.none { color: var(--text-2); }
 .lb-dialog-close:hover { background: rgba(10, 13, 22, 0.95); }
 .lb-dialog-art { position: relative; height: 230px; overflow: hidden; background: radial-gradient(70% 90% at 50% 20%, color-mix(in srgb, var(--role) 35%, transparent), transparent 75%), #111727; }
 .lb-dialog-full { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(calc(var(--focus, 68) * -1%)); }
+/* A hero standing far to one side gets a bigger picture, so it still reaches the edge of its box */
+.tv-img-full, .lb-art-full, .lb-dialog-full { min-width: calc(50% / (1 - var(--focus, 68) / 100)); object-fit: cover; object-position: 50% 20%; }
 .lb-dialog-portrait { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .lb-dialog-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, #0b0f19 88%); }
 .lb-dialog-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; margin-top: -26px; padding: 0 20px; flex-wrap: wrap; }
@@ -738,7 +741,7 @@ html:has(dialog[open]) { overflow: hidden; }
 
   /* The stat card runs the full height, so the roster fits on screen beside it. */
   .tv { scroll-margin-top: 120px; grid-template-columns: 310px minmax(0, 1fr) 350px; grid-template-rows: minmax(430px, 1fr) auto; grid-template-areas: "left stage card" "roster roster card"; }
-  .tv-stage { grid-area: 1 / 1 / 2 / 3; }
+  .tv-stage { grid-area: 1 / 1 / 2 / 3; --mid: calc(50% + 155px); } /* the hero stands in the middle of what the left panel leaves */
   .tv-left { padding: 14px 16px; gap: 8px; }
   .tv-crest { width: 66px; }
   .tv-team-name { font-size: var(--t5); }
@@ -765,7 +768,8 @@ html:has(dialog[open]) { overflow: hidden; }
 /* Tablet */
 @media (min-width: 761px) and (max-width: 1199px) {
   .tv { grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: auto auto minmax(420px, auto); grid-template-areas: "left left" "roster roster" "stage card"; }
-  .tv-stage { grid-area: 3 / 1 / 4 / 3; }
+  .tv-stage { grid-area: 3 / 1 / 4 / 3; --mid: calc(50% - 175px); } /* the stat card covers the last 350px */
+  .tv-card { background: #0a0d16; }
   .tv-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 10px 20px; }
   .tv-left > .tv-team, .tv-left > .tv-map { grid-column: 1; }
   .tv-left > .tv-h { grid-area: 1 / 2; align-self: start; }
@@ -775,7 +779,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .tv-next { padding: 10px 0; margin: 0; }
 }
 
-@media (min-width: 761px) { .lb-dialog-full { left: 0; width: 100%; object-fit: cover; object-position: 50% 20%; transform: none; } }
+@media (min-width: 761px) { .lb-dialog-full { left: 0; width: 100%; min-width: 0; transform: none; } }
 
 /* Phone */
 @media (max-width: 760px) {

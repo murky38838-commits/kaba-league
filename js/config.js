@@ -12,13 +12,13 @@ const SHEET = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRWHJrQisp-4Pnjj3
 const tab = (gid) => `${SHEET}?gid=${gid}&single=true&output=csv`;
 
 window.KABA_CONFIG = {
-  // What visitors see first: "demo" (made-up league) or "real" (your sheet).
-  // Change this to "real" when the season starts.
-  defaultView: "demo",
+  // What visitors see first: "real" (your league) or "demo" (a made-up one).
+  defaultView: "real",
 
   leagueName: "Kaba League",
   tagline: "Overwatch community league",
   season: "Season 0", // the league's own, not Overwatch's. Change it when the next one begins
+  signUpsOpen: "2027-01-05", // until that day comes, the website says when sign-ups start. Kaba Bot's own is SIGN_UPS_OPEN. Leave "" if they've started
   logo: "assets/logo.svg", // swap for your own logo file (square works best)
 
   // The league app's web address. Leave "" to hide the links to it.
@@ -40,19 +40,18 @@ window.KABA_CONFIG = {
   // page on the Overwatch site (the wide 2600_<Hero> background image). Same
   // file naming as above, in assets/heroes/full/. Heroes without a file show
   // their portrait instead. heroFullFocus says how far across each image (in %)
-  // the hero stands, so they can be centred; 68 is used if a hero isn't listed.
+  // the hero's face is, so it can be centred; 68 is used if a hero isn't listed.
+  // The league app and Kaba Bot have the same list (FACES in bot/labels.py).
   heroFullArt: "assets/heroes/full/{hero}.webp",
   heroFullFocus: {
-    ana: 69, anran: 69, ashe: 69, baptiste: 69, bastion: 70, brigitte: 70,
-    cassidy: 67, "d-mon": 70, "d-va": 66, doctrine: 70, domina: 70, doomfist: 66,
-    echo: 68, emre: 68, freja: 67, genji: 68, hanzo: 66, hazard: 69,
-    hudson: 69, illari: 67, "jetpack-cat": 70, "junker-queen": 66, junkrat: 69, juno: 67,
-    kiriko: 68, lifeweaver: 65, lucio: 69, mauga: 70, mei: 69, mercy: 69,
-    mizuki: 69, moira: 68, orisa: 70, pharah: 68, ramattra: 69, reaper: 70,
-    reinhardt: 67, roadhog: 70, shion: 71, sierra: 70, sigma: 70, sojourn: 66,
-    "soldier-76": 68, sombra: 69, symmetra: 68, torbjorn: 71, tracer: 68, vendetta: 70,
-    venture: 70, widowmaker: 68, winston: 66, "wrecking-ball": 69, wuyang: 70, zarya: 70,
-    zenyatta: 68,
+    ana: 68.5, anran: 71.5, ashe: 70.5, baptiste: 68.5, bastion: 66, brigitte: 64.5, cassidy: 67.5,
+    "d-mon": 68, "d-va": 73, doctrine: 69, domina: 73, doomfist: 68.5, echo: 70, emre: 73.5,
+    freja: 69.5, genji: 67.5, hanzo: 64.5, hazard: 62, hudson: 68, illari: 65.5, "jetpack-cat": 76,
+    "junker-queen": 64, junkrat: 66.5, juno: 66, kiriko: 68.5, lifeweaver: 63, lucio: 67, mauga: 68,
+    mei: 64.5, mercy: 66.5, mizuki: 69, moira: 68, orisa: 67, pharah: 64, ramattra: 71.5,
+    reaper: 65, reinhardt: 64, roadhog: 68, shion: 68.5, sierra: 68.5, sigma: 65.5, sojourn: 67,
+    "soldier-76": 67.5, sombra: 66.5, symmetra: 64.5, torbjorn: 69, tracer: 67, vendetta: 67.5, venture: 65.5,
+    widowmaker: 64.5, winston: 69, "wrecking-ball": 64, wuyang: 68.5, zarya: 65, zenyatta: 65.5,
   },
 
   // The league's database: the Supabase project's address and its PUBLISHABLE key,
