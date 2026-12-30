@@ -49,7 +49,8 @@
       ${link(esc(cfg.discordInvite || ""), "Discord", ' target="_blank" rel="noopener"')}
       ${link(href("prerequisites.html"), "How to join")}
       ${link(href("numbers.html"), "League numbers", active === "numbers" ? ' aria-current="page"' : "")}
-      ${link(href("privacy.html"), "Privacy", active === "privacy" ? ' aria-current="page"' : "")}</nav>`;
+      ${link(href("privacy.html"), "Privacy", active === "privacy" ? ' aria-current="page"' : "")}
+      ${link(href("terms.html"), "Terms", active === "terms" ? ' aria-current="page"' : "")}</nav>`;
   }
 
   // Says so when the league on show is made up.
