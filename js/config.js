@@ -24,8 +24,8 @@ window.KABA_CONFIG = {
   // The league app's web address. Leave "" to hide the links to it.
   appUrl: "https://kaba-bot-production.up.railway.app",
 
-  // Optional: shown as a "Join the Discord" button when set.
-  discordInvite: "",
+  // Shown as a "Join the Discord" button. Leave "" to hide it. Kaba Bot made this one: it never runs out.
+  discordInvite: "https://discord.gg/5dxJXNpfCe",
 
   // Optional hero pictures for the team view. Leave "" to use the generated
   // graphics. To use your own images, put one file per hero in docs/assets/heroes/
